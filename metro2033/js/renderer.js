@@ -242,23 +242,26 @@ export class Renderer{
  }
  drawTracks(c){
   for(const r of corridors){
-   // Only the east-west approach corridors continue the two station tracks.
-   // North/south passages are pedestrian/service tunnels, not extra rail lines.
-   if(r.axis!=="h"||r.w<400||r.y<800||r.y>950)continue;
-   const horizontal=true;
-   c.save();c.strokeStyle="#171c19";c.lineWidth=5;c.beginPath();
-   if(horizontal){for(const y of [r.y+r.h*.36,r.y+r.h*.64]){c.moveTo(r.x+5,y);c.lineTo(r.x+r.w-5,y);}}
-   else{for(const x of [r.x+r.w*.36,r.x+r.w*.64]){c.moveTo(x,r.y+5);c.lineTo(x,r.y+r.h-5);}}
-   c.stroke();c.strokeStyle="#8b8879";c.lineWidth=2;c.beginPath();
-   if(horizontal){for(const y of [r.y+r.h*.36,r.y+r.h*.64]){c.moveTo(r.x+5,y-2);c.lineTo(r.x+r.w-5,y-2);}}
-   else{for(const x of [r.x+r.w*.36,r.x+r.w*.64]){c.moveTo(x-2,r.y+5);c.lineTo(x-2,r.y+r.h-5);}}
-   c.stroke();
-   for(let n=12;n<(horizontal?r.w:r.h);n+=28){
-    c.strokeStyle="#39382f";c.lineWidth=4;c.beginPath();
-    if(horizontal){c.moveTo(r.x+n,r.y+r.h*.29);c.lineTo(r.x+n,r.y+r.h*.71);}
-    else{c.moveTo(r.x+r.w*.29,r.y+n);c.lineTo(r.x+r.w*.71,r.y+n);}
-    c.stroke();
-   }c.restore();
+   c.save();
+   if(r.axis==="v"&&r.w>=150){
+    // The two north/south tunnel approaches continue the exact track spacing from the hall.
+    for(const x of [r.x+42,r.x+r.w-42]){
+     line(c,x,r.y+3,x,r.y+r.h-3,"#171c19",9);
+     line(c,x-2,r.y+3,x-2,r.y+r.h-3,"#aaa79c",3);
+     line(c,x+3,r.y+3,x+3,r.y+r.h-3,"#5d625d",2);
+    }
+    for(let y=r.y+12;y<r.y+r.h-8;y+=28){
+     line(c,r.x+12,y,r.x+r.w-12,y,"#494236",5);
+    }
+   }else if(r.axis==="h"&&r.h>=150){
+    for(const y of [r.y+42,r.y+r.h-42]){
+     line(c,r.x+3,y,r.x+r.w-3,y,"#171c19",9);
+     line(c,r.x+3,y-2,r.x+r.w-3,y-2,"#aaa79c",3);
+     line(c,r.x+3,y+3,r.x+r.w-3,y+3,"#5d625d",2);
+    }
+    for(let x=r.x+12;x<r.x+r.w-8;x+=28)line(c,x,r.y+12,x,r.y+r.h-12,"#494236",5);
+   }
+   c.restore();
   }
  }
  drawObstacles(c){
