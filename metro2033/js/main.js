@@ -38,6 +38,7 @@ const switchButton = gate.querySelector("#auth-switch");
 const message = gate.querySelector("#auth-message");
 let mode = "login";
 let supabase = null;
+let enteringWorld = false;
 
 function say(text, error=false) {
   message.textContent = text;
@@ -57,7 +58,8 @@ function setMode(next) {
 switchButton.addEventListener("click", () => setMode(mode === "login" ? "register" : "login"));
 
 async function enterWorld(session) {
-  if (!session?.user) return;
+  if (!session?.user || enteringWorld) return;
+  enteringWorld = true;
   say("ПРОФИЛЬ ПОДТВЕРЖДЁН. ПОДГОТОВКА МИРА…");
   submit.disabled = true;
   switchButton.disabled = true;
@@ -69,6 +71,7 @@ async function enterWorld(session) {
     say("Не удалось запустить игровой мир: " + (error?.message || "ошибка загрузки"), true);
     submit.disabled = false;
     switchButton.disabled = false;
+    enteringWorld = false;
   }
 }
 
