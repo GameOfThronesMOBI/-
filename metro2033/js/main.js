@@ -4,9 +4,23 @@ const C=[48.75,-116.34],W=25000,H=25000,CELL=100,SPEED=2.4,mlat=111320,mlng=1113
 const WORLD_BOUNDS=L.latLngBounds([C[0]-H/mlat,C[1]-W/mlng],[C[0]+H/mlat,C[1]+W/mlng]);
 const map=L.map("world",{zoomControl:false,preferCanvas:true,maxBounds:WORLD_BOUNDS,maxBoundsViscosity:1,minZoom:8,maxZoom:18}).setView(C,13);
 map.setMaxBounds(WORLD_BOUNDS);
-const imageryUrl="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
-const overview=L.tileLayer(imageryUrl,{minZoom:8,maxZoom:18,maxNativeZoom:12,bounds:WORLD_BOUNDS,keepBuffer:3,updateWhenIdle:true,attribution:"Satellite imagery © Esri, Maxar, Earthstar Geographics"}).addTo(map);
 const detailRadius=2200,detailShift=700;
+const imageService="https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage";
+function tileImageUrl(coords){
+  const nw=map.unproject(L.point(coords.x*256,coords.y*256),coords.z);
+  const se=map.unproject(L.point((coords.x+1)*256,(coords.y+1)*256),coords.z);
+  const p1=L.CRS.EPSG3857.project(nw),p2=L.CRS.EPSG3857.project(se);
+  const q=new URLSearchParams({bbox:[p1.x,p2.y,p2.x,p1.y].join(","),bboxSR:"3857",size:"256,256",imageSR:"3857",format:"jpg",pixelType:"U8",compression:"JPEG",compressionQuality:"82",f:"image"});
+  return imageService+"?"+q.toString();
+}
+const OfflineImageLayer=L.GridLayer.extend({
+  createTile(coords,done){
+    const tile=document.createElement("img");tile.alt="";tile.setAttribute("role","presentation");
+    tile.onload=()=>done(null,tile);tile.onerror=e=>done(e,tile);
+    tile.src=tileImageUrl(coords);return tile;
+  }
+});
+const overview=new OfflineImageLayer({minZoom:8,maxZoom:18,bounds:WORLD_BOUNDS,keepBuffer:3,updateWhenIdle:true,attribution:"Imagery: U.S. Geological Survey, National Geospatial Program / USDA NAIP"}).addTo(map);
 let detailLayer=null,detailAnchor=null;
 function detailBounds(lat,lng){
   const dLat=detailRadius/mlat,dLng=detailRadius/mlng;
@@ -19,7 +33,7 @@ function refreshDetail(force=false){
   if(map.getZoom()<13){if(detailLayer){map.removeLayer(detailLayer);detailLayer=null;}return;}
   if(!force&&detailAnchor&&map.distance(detailAnchor,[player.lat,player.lng])<detailShift)return;
   const bounds=detailBounds(player.lat,player.lng);
-  const next=L.tileLayer(imageryUrl,{minZoom:13,maxZoom:18,maxNativeZoom:18,bounds,keepBuffer:2,updateWhenIdle:true,attribution:"Esri World Imagery"}).addTo(map);
+  const next=new OfflineImageLayer({minZoom:13,maxZoom:18,bounds,keepBuffer:2,updateWhenIdle:true,attribution:"USGS / USDA NAIP"}).addTo(map);
   if(detailLayer)map.removeLayer(detailLayer);
   detailLayer=next;detailAnchor=L.latLng(player.lat,player.lng);
 }
@@ -28,7 +42,44 @@ const inner=[[WORLD_BOUNDS.getSouth(),WORLD_BOUNDS.getWest()],[WORLD_BOUNDS.getS
 L.polygon([outer,inner],{stroke:false,fillColor:"#080b09",fillOpacity:1,interactive:false,fillRule:"evenodd"}).addTo(map);
 function fitWorldZoom(){const z=map.getBoundsZoom(WORLD_BOUNDS,false,[28,28]);map.setMinZoom(Math.max(8,z));if(map.getZoom()<map.getMinZoom())map.setZoom(map.getMinZoom());}
 fitWorldZoom();map.on("resize",fitWorldZoom);map.on("zoomend",()=>refreshDetail(true));
-
+async function downloadOfflineMap(){
+  if(!("serviceWorker" in navigator)){say("Этот браузер не поддерживает офлайн-хранилище.");return;}
+  const button=document.querySelector("#download-map"),label=button.textContent;
+  button.disabled=true;button.textContent="ПОДГОТОВКА…";
+  try{
+    await navigator.serviceWorker.ready;
+    const estimate=await navigator.storage?.estimate?.();
+    const used=Math.round((estimate?.usage||0)/1048576),quota=Math.round((estimate?.quota||0)/1048576);
+    const tasks=[];
+    function addBounds(bounds,minZ,maxZ){
+      for(let z=minZ;z<=maxZ;z++){
+        const nw=map.project(bounds.getNorthWest(),z).divideBy(256).floor();
+        const se=map.project(bounds.getSouthEast(),z).divideBy(256).floor();
+        for(let y=nw.y;y<=se.y;y++)for(let x=nw.x;x<=se.x;x++)tasks.push({x,y,z});
+      }
+    }
+    addBounds(WORLD_BOUNDS,8,12);
+    addBounds(detailBounds(player.lat,player.lng),13,17);
+    const unique=[...new Map(tasks.map(t=>[t.z+"/"+t.y+"/"+t.x,t])).values()];
+    const cache=await caches.open("dead-zone-map-v1");
+    let done=0,failed=0;
+    for(let i=0;i<unique.length;i+=4){
+      const batch=unique.slice(i,i+4);
+      await Promise.all(batch.map(async t=>{
+        const url=tileImageUrl(t);
+        try{if(!await cache.match(url)){const response=await fetch(url,{mode:"no-cors"});if(response.ok||response.type==="opaque")await cache.put(url,response);else failed++;}}
+        catch(e){failed++;}
+      }));
+      done+=batch.length;button.textContent=Math.round(done/unique.length*100)+"%";
+      document.querySelector("#offline-status").textContent="КАРТА: "+done+" / "+unique.length+" ФРАГМЕНТОВ";
+    }
+    const persistent=await navigator.storage?.persist?.();
+    document.querySelector("#offline-status").textContent="ОФЛАЙН: "+(unique.length-failed)+" ФРАГМЕНТОВ СОХРАНЕНО";
+    say("Загрузка завершена. Ошибок: "+failed+". "+(persistent?"Хранилище защищено от автоочистки.":"Браузер не подтвердил постоянное хранение."));
+  }catch(e){say("Не удалось сохранить карту: "+(e.message||"ошибка хранилища"));}
+  finally{button.disabled=false;button.textContent=label;}
+}
+document.querySelector("#download-map").addEventListener("click",downloadOfflineMap);
 L.control.scale({metric:true,imperial:false}).addTo(map);
 const status=document.querySelector("#status"),toast=document.querySelector("#toast");function say(s){toast.textContent=s;toast.classList.add("visible");clearTimeout(say.t);say.t=setTimeout(()=>toast.classList.remove("visible"),2600);}
 let player={lat:C[0],lng:C[1]},route=[],line=null,polys=[];
@@ -53,4 +104,4 @@ rebuild();status.textContent="РАЗВЕДКА";say("Загружены здан
 const marker=L.circleMarker(C,{radius:7,color:"#fff0c6",weight:3,fillColor:"#c5a35d",fillOpacity:1}).addTo(map).bindTooltip("Выживший");
 map.on("click",e=>{let d=map.distance([player.lat,player.lng],e.latlng);if(d>480){say("Слишком далеко — подойди ближе.");return;}if(blocked(xy(e.latlng))){say("Это здание. Выбери улицу или свободный двор.");return;}let p=pathfind(L.latLng(player.lat,player.lng),e.latlng);if(!p){say("Проход не найден.");return;}route=p;if(line)map.removeLayer(line);line=L.polyline(route,{color:"#f0d28b",weight:4,dashArray:"8 7"}).addTo(map);status.textContent="В ПУТИ";say("Маршрут построен — обходим здания.");});
 let last=0;function tick(t){let dt=Math.min((t-(last||t))/1000,.05);last=t;if(route.length>1){let budget=SPEED*dt;while(budget>0&&route.length>1){let p=route[1],d=map.distance([player.lat,player.lng],p);if(d<=budget){player={lat:p.lat,lng:p.lng};route.shift();budget-=d;}else{let f=budget/d;player={lat:player.lat+(p.lat-player.lat)*f,lng:player.lng+(p.lng-player.lng)*f};budget=0;}}marker.setLatLng([player.lat,player.lng]);refreshDetail();if(route.length<=1){route=[];status.textContent="РАЗВЕДКА";if(line){map.removeLayer(line);line=null;}say("Точка достигнута.");}}requestAnimationFrame(tick);}
-document.querySelector("#center-camera").onclick=()=>map.panTo([player.lat,player.lng]);document.querySelector("#zoom-in").onclick=()=>map.zoomIn();document.querySelector("#zoom-out").onclick=()=>map.zoomOut();refreshDetail(true);load();requestAnimationFrame(tick);
+document.querySelector("#center-camera").onclick=()=>map.panTo([player.lat,player.lng]);document.querySelector("#zoom-in").onclick=()=>map.zoomIn();document.querySelector("#zoom-out").onclick=()=>map.zoomOut();refreshDetail(true);if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>say("Не удалось включить офлайн-режим приложения."));load();requestAnimationFrame(tick);
