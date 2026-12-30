@@ -73,7 +73,7 @@ jobs:
           detail = (DETAIL_S, DETAIL_W, DETAIL_N, DETAIL_E)
           for zoom in range(8, 13):
               tasks.extend(tile_range(world, zoom))
-          for zoom in range(13, 18):
+          for zoom in range(13, 17):
               tasks.extend(tile_range(detail, zoom))
           tasks = sorted(set(tasks))
           print(f"Unique tiles to check/download: {len(tasks)}", flush=True)
