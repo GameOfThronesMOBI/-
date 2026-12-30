@@ -1,6 +1,7 @@
 import L from "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/+esm";
-const C=[52.805679,27.544025],W=420,H=340,CELL=8,SPEED=2.4,mlat=111320,mlng=111320*Math.cos(C[0]*Math.PI/180);
-const map=L.map("world",{zoomControl:false,preferCanvas:true}).setView(C,17);
+// Канск, Красноярский край. Стартовый игровой сектор около 3 × 3 км.
+const C=[56.215802,95.7027465],W=1500,H=1500,CELL=30,SPEED=2.4,mlat=111320,mlng=111320*Math.cos(C[0]*Math.PI/180);
+const map=L.map("world",{zoomControl:false,preferCanvas:true}).setView(C,14);
 L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community"}).addTo(map);
 L.control.scale({metric:true,imperial:false}).addTo(map);
 const status=document.querySelector("#status"),toast=document.querySelector("#toast");function say(s){toast.textContent=s;toast.classList.add("visible");clearTimeout(say.t);say.t=setTimeout(()=>toast.classList.remove("visible"),2600);}
