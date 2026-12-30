@@ -3,3 +3,16 @@
 .download-button:disabled{opacity:.65}
 #offline-status{display:block;margin-top:5px;font-size:8px;letter-spacing:.7px;color:#b5c49e;max-width:170px}
 @media(max-width:600px){.download-button{padding:8px 7px;font-size:8px;letter-spacing:.4px}.hud-card{min-width:0}.hud-right{max-width:48%}#offline-status{font-size:7px}}
+
+/* Серверная авторизация */
+.auth-gate{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 50% 35%,#283329 0%,#111713 48%,#080b09 100%);overflow:auto}
+.auth-panel{width:min(100%,430px);padding:30px 28px;background:linear-gradient(145deg,#1b241d,#101612);border:1px solid #53614d;box-shadow:0 22px 80px #000b}
+.auth-brand{display:flex;align-items:center;gap:12px;margin-bottom:34px}.auth-mark{width:45px;height:45px;display:grid;place-items:center;border:1px solid #a58b58;color:#e0c58c;font-weight:900;font-size:17px;letter-spacing:1px}
+.auth-brand b,.auth-brand small{display:block;letter-spacing:2px}.auth-brand b{font-size:15px}.auth-brand small{font-size:8px;color:#9da995;margin-top:5px}
+.auth-kicker{font-size:9px;letter-spacing:2px;color:#a9b18f}.auth-panel h1{font-size:22px;letter-spacing:2px;margin:10px 0}.auth-description{font-size:12px;line-height:1.6;color:#aeb8aa;margin:0 0 24px}
+.auth-panel label{display:block;font-size:9px;letter-spacing:1.5px;color:#b4bea9;margin:15px 0 7px}.auth-panel input{width:100%;height:43px;padding:0 12px;background:#0b100d;border:1px solid #465243;color:#e6ecdf;outline:none;font-size:13px}.auth-panel input:focus{border-color:#b49a65}
+.auth-submit{width:100%;height:44px;margin-top:22px;background:#8d784d;border:1px solid #c2a66d;color:#11150f;font-weight:800;letter-spacing:1.5px}.auth-submit:disabled{opacity:.6}
+.auth-switch{display:block;margin:18px auto 0;background:none;border:0;color:#c4b184;font-size:10px;letter-spacing:1px;padding:8px}
+.auth-message{min-height:36px;margin:16px 0 0;color:#b8c9a5;font-size:11px;line-height:1.5;text-align:center;overflow-wrap:anywhere}.auth-message.error{color:#e2a18c}
+.auth-foot{border-top:1px solid #344034;margin-top:22px;padding-top:14px;text-align:center;font-size:8px;letter-spacing:1px;color:#778374;line-height:1.5}
+@media(max-width:480px){.auth-panel{padding:25px 20px}.auth-brand{margin-bottom:27px}}
