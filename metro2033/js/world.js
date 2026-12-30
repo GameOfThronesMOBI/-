@@ -8,17 +8,10 @@ map.setMaxBounds(WORLD_BOUNDS);
 const detailRadius=900,detailShift=500;
 const imageService="https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage";
 function tileImageUrl(coords){return "./map/"+coords.z+"/"+coords.x+"/"+coords.y+".jpg";}
-function remoteTileImageUrl(coords){
-  const nw=map.unproject(L.point(coords.x*256,coords.y*256),coords.z);
-  const se=map.unproject(L.point((coords.x+1)*256,(coords.y+1)*256),coords.z);
-  const p1=L.CRS.EPSG3857.project(nw),p2=L.CRS.EPSG3857.project(se);
-  const q=new URLSearchParams({bbox:[p1.x,p2.y,p2.x,p1.y].join(","),bboxSR:"3857",size:"256,256",imageSR:"3857",format:"jpg",pixelType:"U8",compression:"JPEG",compressionQuality:"82",f:"image"});
-  return imageService+"?"+q.toString();
-}
 const OfflineImageLayer=L.GridLayer.extend({
   createTile(coords,done){
     const tile=document.createElement("img");tile.alt="";tile.setAttribute("role","presentation");
-    tile.onload=()=>done(null,tile);tile.onerror=()=>{if(!tile.dataset.remoteFallback){tile.dataset.remoteFallback="1";tile.src=remoteTileImageUrl(coords);}else done(new Error("Tile unavailable"),tile);};
+    tile.onload=()=>done(null,tile);tile.onerror=e=>done(e,tile);
     tile.src=tileImageUrl(coords);return tile;
   }
 });
@@ -27,7 +20,7 @@ const OverviewLayer=L.GridLayer.extend({
     const canvas=document.createElement("canvas");canvas.width=256;canvas.height=256;
     const ctx=canvas.getContext("2d"),nativeZ=Math.min(coords.z,10),factor=2**(coords.z-nativeZ);
     const parent={x:Math.floor(coords.x/factor),y:Math.floor(coords.y/factor),z:nativeZ};
-    const img=new Image();img.onload=()=>{const sx=(coords.x-parent.x*factor)*256/factor,sy=(coords.y-parent.y*factor)*256/factor;ctx.drawImage(img,sx,sy,256/factor,256/factor,0,0,256,256);done(null,canvas);};img.onerror=e=>done(e,canvas);img.onerror=()=>{if(!img.dataset.remoteFallback){img.dataset.remoteFallback="1";img.src=remoteTileImageUrl(parent);}else done(new Error("Overview tile unavailable"),canvas);};img.src=tileImageUrl(parent);return canvas;
+    const img=new Image();img.onload=()=>{const sx=(coords.x-parent.x*factor)*256/factor,sy=(coords.y-parent.y*factor)*256/factor;ctx.drawImage(img,sx,sy,256/factor,256/factor,0,0,256,256);done(null,canvas);};img.onerror=e=>done(e,canvas);img.onload=()=>{ctx.drawImage(img,0,0,256,256);done(null,canvas);};img.onerror=e=>done(e,canvas);img.src=tileImageUrl(parent);return canvas;
   }
 });
 const overview=new OverviewLayer({minZoom:8,maxZoom:17,bounds:WORLD_BOUNDS,keepBuffer:1,updateWhenIdle:true,attribution:"Imagery: U.S. Geological Survey, National Geospatial Program / USDA NAIP"}).addTo(map);
