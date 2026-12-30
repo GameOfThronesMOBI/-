@@ -1,10 +1,10 @@
 import L from "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/+esm";
 // Долина реки Кутеней, северный Айдахо. Фиксированный игровой квадрат 50 × 50 км.
-const C=[48.75,-116.34],W=25000,H=25000,CELL=100,SPEED=2.4,mlat=111320,mlng=111320*Math.cos(C[0]*Math.PI/180);
+const C=[48.75,-116.34],W=25000,H=25000,CELL=200,SPEED=2.4,mlat=111320,mlng=111320*Math.cos(C[0]*Math.PI/180);
 const WORLD_BOUNDS=L.latLngBounds([C[0]-H/mlat,C[1]-W/mlng],[C[0]+H/mlat,C[1]+W/mlng]);
-const map=L.map("world",{zoomControl:false,preferCanvas:true,maxBounds:WORLD_BOUNDS,maxBoundsViscosity:1,minZoom:8,maxZoom:17}).setView(C,13);
+const map=L.map("world",{zoomControl:false,preferCanvas:true,maxBounds:WORLD_BOUNDS,maxBoundsViscosity:1,minZoom:8,maxZoom:17}).setView(C,11);
 map.setMaxBounds(WORLD_BOUNDS);
-const detailRadius=2200,detailShift=700;
+const detailRadius=900,detailShift=500;
 const imageService="https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage";
 function tileImageUrl(coords){
   const nw=map.unproject(L.point(coords.x*256,coords.y*256),coords.z);
@@ -23,12 +23,12 @@ const OfflineImageLayer=L.GridLayer.extend({
 const OverviewLayer=L.GridLayer.extend({
   createTile(coords,done){
     const canvas=document.createElement("canvas");canvas.width=256;canvas.height=256;
-    const ctx=canvas.getContext("2d"),nativeZ=Math.min(coords.z,12),factor=2**(coords.z-nativeZ);
+    const ctx=canvas.getContext("2d"),nativeZ=Math.min(coords.z,10),factor=2**(coords.z-nativeZ);
     const parent={x:Math.floor(coords.x/factor),y:Math.floor(coords.y/factor),z:nativeZ};
     const img=new Image();img.onload=()=>{const sx=(coords.x-parent.x*factor)*256/factor,sy=(coords.y-parent.y*factor)*256/factor;ctx.drawImage(img,sx,sy,256/factor,256/factor,0,0,256,256);done(null,canvas);};img.onerror=e=>done(e,canvas);img.src=tileImageUrl(parent);return canvas;
   }
 });
-const overview=new OverviewLayer({minZoom:8,maxZoom:17,bounds:WORLD_BOUNDS,keepBuffer:3,updateWhenIdle:true,attribution:"Imagery: U.S. Geological Survey, National Geospatial Program / USDA NAIP"}).addTo(map);
+const overview=new OverviewLayer({minZoom:8,maxZoom:17,bounds:WORLD_BOUNDS,keepBuffer:1,updateWhenIdle:true,attribution:"Imagery: U.S. Geological Survey, National Geospatial Program / USDA NAIP"}).addTo(map);
 let detailLayer=null,detailAnchor=null;
 function detailBounds(lat,lng){
   const dLat=detailRadius/mlat,dLng=detailRadius/mlng;
@@ -38,10 +38,10 @@ function detailBounds(lat,lng){
   );
 }
 function refreshDetail(force=false){
-  if(map.getZoom()<13){if(detailLayer){map.removeLayer(detailLayer);detailLayer=null;}return;}
+  if(map.getZoom()<14){if(detailLayer){map.removeLayer(detailLayer);detailLayer=null;}return;}
   if(!force&&detailAnchor&&map.distance(detailAnchor,[player.lat,player.lng])<detailShift)return;
   const bounds=detailBounds(player.lat,player.lng);
-  const next=new OfflineImageLayer({minZoom:13,maxZoom:18,bounds,keepBuffer:2,updateWhenIdle:true,attribution:"USGS / USDA NAIP"}).addTo(map);
+  const next=new OfflineImageLayer({minZoom:14,maxZoom:17,bounds,keepBuffer:1,updateWhenIdle:true,attribution:"USGS / USDA NAIP"}).addTo(map);
   if(detailLayer)map.removeLayer(detailLayer);
   detailLayer=next;detailAnchor=L.latLng(player.lat,player.lng);
 }
@@ -118,7 +118,7 @@ async function load(){
  let data=await readWorldCache();
  if(data){say("Используются сохранённые контуры зданий.");}
  else{
-  let s=C[0]-H/mlat,n=C[0]+H/mlat,w=C[1]-W/mlng,e=C[1]+W/mlng;
+  const scanRadius=5000;let s=C[0]-scanRadius/mlat,n=C[0]+scanRadius/mlat,w=C[1]-scanRadius/mlng,e=C[1]+scanRadius/mlng;
   let q=`[out:json][timeout:60];(way["building"](${s},${w},${n},${e});way["barrier"~"^(fence|wall|retaining_wall|hedge)$"](${s},${w},${n},${e}););out geom;`;
   for(let url of ["https://overpass.kumi.systems/api/interpreter","https://overpass-api.de/api/interpreter"]){
    try{let controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);let response=await fetch(url,{method:"POST",body:q,headers:{"Content-Type":"text/plain"},signal:controller.signal});clearTimeout(timer);if(response.ok){data=await response.json();await writeWorldCache(data);break;}}catch(e){}
