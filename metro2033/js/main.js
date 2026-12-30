@@ -1,7 +1,7 @@
 import L from "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/+esm";
-// Либби, Монтана, США. Стартовый сектор около 3 × 3 км; центр у бывшей промышленной площадки.
-const C=[48.3796,-115.54631],W=1500,H=1500,CELL=30,SPEED=2.4,mlat=111320,mlng=111320*Math.cos(C[0]*Math.PI/180);
-const map=L.map("world",{zoomControl:false,preferCanvas:true}).setView(C,18);
+// Долина реки Кутеней, северный Айдахо. Игровая территория около 8 × 8 км.
+const C=[48.75,-116.34],W=4000,H=4000,CELL=50,SPEED=2.4,mlat=111320,mlng=111320*Math.cos(C[0]*Math.PI/180);
+const map=L.map("world",{zoomControl:false,preferCanvas:true}).setView(C,15);
 const fallback=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:20,attribution:"Satellite imagery © Esri, Maxar, Earthstar Geographics"}).addTo(map);
 async function addHighResolutionAerial(){
   window.L=L;
@@ -12,15 +12,15 @@ async function addHighResolutionAerial(){
   });
   if(!L.esri?.imageMapLayer)throw new Error("Esri Leaflet не загрузился");
   const aerial=L.esri.imageMapLayer({
-    url:"https://gisservice.mt.gov/arcgis/rest/services/MSDI_Framework/msdi_naip2025_provisional_image_v1/ImageServer",
+    url:"https://giscenter.rdc.isu.edu/server/rest/services/NAIP/NAIP/ImageServer",
     format:"jpgpng",
-    attribution:"2025 NAIP © USDA FSA / Montana State Library"
+    attribution:"Idaho NAIP © USDA FSA / Idaho State University"
   });
   let settled=false;
   const fallbackTimer=setTimeout(()=>{
-    if(!settled){settled=true;map.removeLayer(aerial);status.textContent="СПУТНИК";say("Детальная аэрофотосъёмка не ответила вовремя. Оставлен быстрый спутниковый слой.");}
+    if(!settled){settled=true;map.removeLayer(aerial);status.textContent="СПУТНИК";say("NAIP не ответил за 12 секунд. Оставлен резервный спутниковый слой.");}
   },12000);
-  aerial.once("load",()=>{if(!settled){settled=true;clearTimeout(fallbackTimer);aerial.addTo(map);status.textContent="АЭРОСЪЁМКА 2025";}});
+  aerial.once("load",()=>{if(!settled){settled=true;clearTimeout(fallbackTimer);aerial.addTo(map);status.textContent="АЭРОСЪЁМКА NAIP";}});
   aerial.once("error",()=>{if(!settled){settled=true;clearTimeout(fallbackTimer);status.textContent="СПУТНИК";say("Аэрофотосъёмка недоступна — оставлен спутниковый слой.");}});
   aerial.addTo(map);
 }
