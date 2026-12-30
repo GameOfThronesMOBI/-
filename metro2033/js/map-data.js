@@ -2,34 +2,46 @@ import {WORLD,STATION} from "./config.js";
 // Авторская схема тестового участка: ВДНХ и четыре уходящих от неё тоннельных направления.
 // Все координаты относятся к единому непрерывному пространству мира.
 export const rooms=[
- {x:520,y:500,w:1360,h:800,type:"station",name:"ВДНХ"}
+ // Main passenger hall. The two track tunnels meet the hall at its short ends.
+ {x:520,y:200,w:1360,h:1400,type:"station",name:"ВДНХ"},
+ // Small station service rooms attached to the west and east sides.
+ {x:300,y:330,w:190,h:150,type:"service",name:"ДЕЖУРНАЯ"},
+ {x:300,y:520,w:190,h:170,type:"service",name:"МЕДПУНКТ"},
+ {x:300,y:730,w:190,h:190,type:"service",name:"СКЛАД"},
+ {x:1910,y:330,w:190,h:170,type:"service",name:"ЭЛЕКТРОЩИТОВАЯ"},
+ {x:1910,y:540,w:190,h:180,type:"service",name:"ВЕНТИЛЯЦИЯ"},
+ {x:1910,y:760,w:190,h:180,type:"service",name:"МАСТЕРСКАЯ"}
 ];
 export const corridors=[
- {x:1160,y:210,w:80,h:490,axis:"v"},
- {x:1160,y:1100,w:80,h:500,axis:"v"},
- {x:440,y:860,w:500,h:80,axis:"h"},
- {x:1460,y:860,w:520,h:80,axis:"h"},
- {x:850,y:570,w:130,h:60,axis:"h"},
- {x:1420,y:570,w:140,h:60,axis:"h"},
- {x:850,y:1120,w:130,h:60,axis:"h"},
- {x:1420,y:1120,w:140,h:60,axis:"h"}
+ // Two independent track tunnels at each end: no extra rails through the station.
+ {x:820,y:0,w:176,h:200,axis:"v"},
+ {x:1404,y:0,w:176,h:200,axis:"v"},
+ {x:820,y:1600,w:176,h:200,axis:"v"},
+ {x:1404,y:1600,w:176,h:200,axis:"v"},
+ // Short pedestrian passages linking the service rooms to the station margins.
+ {x:490,y:390,w:30,h:80,axis:"h"},
+ {x:490,y:590,w:30,h:80,axis:"h"},
+ {x:490,y:800,w:30,h:80,axis:"h"},
+ {x:1880,y:390,w:30,h:80,axis:"h"},
+ {x:1880,y:620,w:30,h:80,axis:"h"},
+ {x:1880,y:820,w:30,h:80,axis:"h"}
 ];
 export const obstacles=[
- // Monumental platform columns: visual geometry and A* blockers are the same objects.
- ...[640,860,1080,1300,1520,1740].flatMap(x=>[
-  {x,y:575,w:42,h:42,type:"pillar"},{x,y:1180,w:42,h:42,type:"pillar"}
+ // Two orderly rows of columns on the central island platform.
+ ...[390,590,790,990,1190,1390].flatMap(y=>[
+  {x:1080,y,w:38,h:38,type:"pillar"},
+  {x:1320,y,w:38,h:38,type:"pillar"}
  ]),
- ...[720,1000,1280,1560].flatMap(x=>[
-  {x,y:790,w:38,h:38,type:"pillar"},{x,y:970,w:38,h:38,type:"pillar"}
- ]),
- {x:690,y:640,w:105,h:42,type:"stall"},{x:1570,y:1110,w:112,h:42,type:"stall"},
- {x:720,y:1120,w:92,h:42,type:"bunks"},{x:1490,y:650,w:92,h:42,type:"bunks"},
- {x:1120,y:680,w:76,h:38,type:"table"},{x:1280,y:1090,w:76,h:38,type:"table"},
- {x:1160,y:730,w:28,h:28,type:"fire"},{x:1370,y:1060,w:30,h:30,type:"barrel"},
- {x:790,y:545,w:42,h:25,type:"crate"},{x:1560,y:595,w:48,h:30,type:"debris"},
- {x:820,y:1190,w:62,h:25,type:"debris"},{x:1550,y:1190,w:42,h:32,type:"crate"},
- {x:1180,y:330,w:45,h:25,type:"crate"},{x:1170,y:1450,w:58,h:28,type:"debris"},
- {x:570,y:878,w:50,h:42,type:"wagon"},{x:1770,y:878,w:60,h:40,type:"wagon"},
- {x:1168,y:420,w:64,h:34,type:"wagon"},{x:1168,y:1320,w:64,h:34,type:"wagon"}
+ // Refuge furniture and market stalls, kept clear of both track beds.
+ {x:1130,y:430,w:112,h:48,type:"stall"},
+ {x:1140,y:1260,w:112,h:48,type:"stall"},
+ {x:1035,y:700,w:72,h:36,type:"table"},
+ {x:1295,y:930,w:72,h:36,type:"table"},
+ {x:1050,y:1100,w:92,h:42,type:"bunks"},
+ {x:1270,y:560,w:92,h:42,type:"bunks"},
+ {x:1180,y:820,w:28,h:28,type:"fire"},
+ {x:1260,y:1160,w:30,h:30,type:"barrel"},
+ {x:1040,y:1370,w:42,h:25,type:"crate"},
+ {x:1320,y:350,w:48,h:30,type:"debris"}
 ];
 export function isInsideWorld(x,y){return x>=0&&y>=0&&x<WORLD.width&&y<WORLD.height;}
