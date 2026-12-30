@@ -1,0 +1,162 @@
+name: Download offline map tiles
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/download-offline-map.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: offline-map-download
+  cancel-in-progress: false
+
+jobs:
+  download-map:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download USGS imagery tiles
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: |
+          python3 - <<'PY'
+          import concurrent.futures
+          import math
+          import os
+          import pathlib
+          import time
+          import urllib.parse
+          import urllib.request
+
+          ROOT = pathlib.Path("metro2033/map")
+          SERVICE = "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage"
+          LAT, LNG = 48.75, -116.34
+          HALF_W = HALF_H = 25000.0
+          RADIUS = 900.0
+          M_PER_DEG_LAT = 111320.0
+          M_PER_DEG_LNG = 111320.0 * math.cos(math.radians(LAT))
+          SOUTH = LAT - HALF_H / M_PER_DEG_LAT
+          NORTH = LAT + HALF_H / M_PER_DEG_LAT
+          WEST = LNG - HALF_W / M_PER_DEG_LNG
+          EAST = LNG + HALF_W / M_PER_DEG_LNG
+          DETAIL_S = max(SOUTH, LAT - RADIUS / M_PER_DEG_LAT)
+          DETAIL_N = min(NORTH, LAT + RADIUS / M_PER_DEG_LAT)
+          DETAIL_W = max(WEST, LNG - RADIUS / M_PER_DEG_LNG)
+          DETAIL_E = min(EAST, LNG + RADIUS / M_PER_DEG_LNG)
+          ORIGIN = 20037508.342789244
+
+          def tile_range(bounds, z):
+              south, west, north, east = bounds
+              count = 1 << z
+              def tx(lon):
+                  return (lon + 180.0) / 360.0 * count
+              def ty(lat):
+                  lat = max(-85.05112878, min(85.05112878, lat))
+                  rad = math.radians(lat)
+                  return (1.0 - math.asinh(math.tan(rad)) / math.pi) / 2.0 * count
+              x0, x1 = math.floor(tx(west)), math.floor(tx(east))
+              y0, y1 = math.floor(ty(north)), math.floor(ty(south))
+              return [(z, x, y) for y in range(y0, y1 + 1)
+                               for x in range(x0, x1 + 1)]
+
+          tasks = []
+          world = (SOUTH, WEST, NORTH, EAST)
+          detail = (DETAIL_S, DETAIL_W, DETAIL_N, DETAIL_E)
+          for zoom in range(8, 13):
+              tasks.extend(tile_range(world, zoom))
+          for zoom in range(13, 18):
+              tasks.extend(tile_range(detail, zoom))
+          tasks = sorted(set(tasks))
+          print(f"Unique tiles to check/download: {len(tasks)}", flush=True)
+
+          def download(tile):
+              z, x, y = tile
+              path = ROOT / str(z) / str(x) / f"{y}.jpg"
+              if path.exists() and path.stat().st_size > 100:
+                  return "cached"
+              span = 2.0 * ORIGIN / (1 << z)
+              xmin = -ORIGIN + x * span
+              ymax = ORIGIN - y * span
+              xmax, ymin = xmin + span, ymax - span
+              params = {
+                  "bbox": f"{xmin},{ymin},{xmax},{ymax}",
+                  "bboxSR": "3857",
+                  "size": "256,256",
+                  "imageSR": "3857",
+                  "format": "jpg",
+                  "pixelType": "U8",
+                  "compression": "JPEG",
+                  "compressionQuality": "82",
+                  "f": "image",
+              }
+              url = SERVICE + "?" + urllib.parse.urlencode(params)
+              request = urllib.request.Request(url, headers={"User-Agent": "DeadZoneOfflineMap/1.0"})
+              last_error = None
+              for attempt in range(5):
+                  try:
+                      with urllib.request.urlopen(request, timeout=60) as response:
+                          data = response.read()
+                      if len(data) < 100 or not data.startswith(b"\xff\xd8"):
+                          raise RuntimeError("USGS returned a non-JPEG or empty image")
+                      path.parent.mkdir(parents=True, exist_ok=True)
+                      tmp = path.with_suffix(".jpg.tmp")
+                      tmp.write_bytes(data)
+                      tmp.replace(path)
+                      return len(data)
+                  except Exception as exc:
+                      last_error = exc
+                      time.sleep(min(2 ** attempt, 20))
+              raise RuntimeError(f"{z}/{x}/{y}: {last_error}")
+
+          downloaded = 0
+          cached = 0
+          total_bytes = 0
+          failures = []
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+              futures = {pool.submit(download, tile): tile for tile in tasks}
+              for future in concurrent.futures.as_completed(futures):
+                  tile = futures[future]
+                  try:
+                      result = future.result()
+                      if result == "cached":
+                          cached += 1
+                      else:
+                          downloaded += 1
+                          total_bytes += result
+                      complete = downloaded + cached
+                      if complete % 10 == 0 or complete == len(tasks):
+                          print(f"Progress: {complete}/{len(tasks)} | new: {downloaded} | cached: {cached}", flush=True)
+                  except Exception as exc:
+                      failures.append(str(exc))
+                      print(f"FAILED: {exc}", flush=True)
+
+          print(f"New image data: {total_bytes / 1048576:.2f} MiB", flush=True)
+          print(f"Failures: {len(failures)}", flush=True)
+          if failures:
+              raise SystemExit("Map download incomplete; refusing to commit a partial map.")
+
+          count = sum(1 for p in ROOT.rglob("*.jpg"))
+          size = sum(p.stat().st_size for p in ROOT.rglob("*.jpg"))
+          print(f"Repository map total: {count} JPEG tiles, {size / 1048576:.2f} MiB", flush=True)
+          PY
+
+      - name: Commit downloaded map
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add metro2033/map
+          if git diff --cached --quiet; then
+            echo "No new map tiles to commit."
+            exit 0
+          fi
+          git commit -m "Add offline satellite map tiles"
+          git push
