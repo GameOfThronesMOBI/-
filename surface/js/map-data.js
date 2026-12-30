@@ -1,16 +1,16 @@
 // First playable blockout: compact post-Soviet town layout with streets, courtyards, park and industrial edge.
 // Buildings are solid; doors are explicit interaction points. Decorative clutter is also pathfinding-blocking.
 export const buildings=[
-{id:"apt1",x:440,y:300,w:300,h:150,kind:"apartment",name:"ЖИЛОЙ ДОМ №12",door:{x:590,y:454}},
-{id:"apt2",x:880,y:260,w:250,h:170,kind:"apartment",name:"ЖИЛОЙ ДОМ №14",door:{x:1005,y:434}},
-{id:"shop",x:1390,y:330,w:190,h:130,kind:"shop",name:"ПРОДУКТОВЫЙ",door:{x:1485,y:464}},
-{id:"school",x:1910,y:260,w:360,h:220,kind:"school",name:"ШКОЛА",door:{x:2090,y:484}},
-{id:"house1",x:380,y:930,w:190,h:140,kind:"house",name:"ЧАСТНЫЙ ДОМ",door:{x:475,y:1074}},
-{id:"clinic",x:800,y:900,w:250,h:160,kind:"clinic",name:"МЕДПУНКТ",door:{x:925,y:1064}},
-{id:"garage",x:1290,y:920,w:240,h:150,kind:"garage",name:"ГАРАЖНЫЙ БОКС",door:{x:1410,y:1074}},
-{id:"factory",x:1850,y:890,w:470,h:260,kind:"factory",name:"ПРОМЗОНА · ЦЕХ",door:{x:2085,y:1154}},
-{id:"house2",x:470,y:1510,w:220,h:150,kind:"house",name:"ДОМ У ЛЕСА",door:{x:580,y:1664}},
-{id:"warehouse",x:1080,y:1510,w:350,h:190,kind:"warehouse",name:"СКЛАД",door:{x:1255,y:1704}}
+{id:"apt1",x:440,y:300,w:300,h:150,kind:"apartment",name:"ЖИЛОЙ ДОМ №12",door:{x:590,y:470}},
+{id:"apt2",x:880,y:260,w:250,h:170,kind:"apartment",name:"ЖИЛОЙ ДОМ №14",door:{x:1005,y:450}},
+{id:"shop",x:1390,y:330,w:190,h:130,kind:"shop",name:"ПРОДУКТОВЫЙ",door:{x:1485,y:480}},
+{id:"school",x:1910,y:260,w:360,h:220,kind:"school",name:"ШКОЛА",door:{x:2090,y:500}},
+{id:"house1",x:380,y:930,w:190,h:140,kind:"house",name:"ЧАСТНЫЙ ДОМ",door:{x:475,y:1090}},
+{id:"clinic",x:800,y:900,w:250,h:160,kind:"clinic",name:"МЕДПУНКТ",door:{x:925,y:1080}},
+{id:"garage",x:1290,y:920,w:240,h:150,kind:"garage",name:"ГАРАЖНЫЙ БОКС",door:{x:1410,y:1090}},
+{id:"factory",x:1850,y:890,w:470,h:260,kind:"factory",name:"ПРОМЗОНА · ЦЕХ",door:{x:2085,y:1170}},
+{id:"house2",x:470,y:1510,w:220,h:150,kind:"house",name:"ДОМ У ЛЕСА",door:{x:580,y:1680}},
+{id:"warehouse",x:1080,y:1510,w:350,h:190,kind:"warehouse",name:"СКЛАД",door:{x:1255,y:1720}}
 ];
 export const blockers=[
 {x:0,y:0,w:2800,h:18,type:"edge"},{x:0,y:2082,w:2800,h:18,type:"edge"},{x:0,y:0,w:18,h:2100,type:"edge"},{x:2782,y:0,w:18,h:2100,type:"edge"},
