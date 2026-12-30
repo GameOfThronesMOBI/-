@@ -7,7 +7,6 @@ export const rooms=[
  {x:70,y:1080,w:300,h:390,type:"service",name:"ЖИЛОЙ БЛОК",roomKind:"barracks"},
  {x:390,y:1080,w:110,h:220,type:"service",name:"МЕДПУНКТ",roomKind:"medical"},
  {x:390,y:1320,w:110,h:150,type:"service",name:"СКЛАД",roomKind:"storage"},
- {x:70,y:150,y:150,w:360,h:230,type:"service",name:"МАСТЕРСКАЯ",roomKind:"workshop"}
 ];
 export const corridors=[
  // Track tunnels continue at both ends of the two station tracks.
@@ -20,7 +19,8 @@ export const corridors=[
  // Wide door openings from the passage into each large room.
  {x:220,y:730,w:90,h:30,axis:"v"},
  {x:220,y:1040,w:90,h:40,axis:"v"},
- {x:390,y:1040,w:80,h:40,axis:"v"}
+ {x:390,y:1040,w:80,h:40,axis:"v"},
+ {x:390,y:1300,w:80,h:20,axis:"v"}
 ];
 export const obstacles=[
  // Perfectly aligned paired columns on the central island platform.
@@ -51,10 +51,5 @@ export const obstacles=[
  {x:405,y:1150,w:78,h:90,type:"bunks"},
  {x:405,y:1340,w:78,h:44,type:"crate"},
  {x:405,y:1400,w:78,h:44,type:"crate"},
- // Workshop.
- {x:95,y:180,w:280,h:32,type:"shelf"},
- {x:115,y:260,w:115,h:48,type:"table"},
- {x:260,y:260,w:125,h:48,type:"table"},
- {x:340,y:320,w:48,h:42,type:"crate"}
 ];
 export function isInsideWorld(x,y){return x>=0&&y>=0&&x<WORLD.width&&y<WORLD.height;}
