@@ -3,6 +3,7 @@ import {WORLD,STATION} from "./config.js";
 // Все координаты относятся к единому непрерывному пространству мира.
 export const rooms=[
  {x:520,y:500,w:1360,h:800,type:"station",name:"ВДНХ"}
+];
 export const corridors=[
  {x:1160,y:210,w:80,h:490,axis:"v"},
  {x:1160,y:1100,w:80,h:500,axis:"v"},
