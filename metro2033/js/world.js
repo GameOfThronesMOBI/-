@@ -22,7 +22,7 @@ const OverviewLayer=L.GridLayer.extend({
     const img=new Image();img.onload=()=>{const sx=(coords.x-parent.x*factor)*256/factor,sy=(coords.y-parent.y*factor)*256/factor;ctx.drawImage(img,sx,sy,256/factor,256/factor,0,0,256,256);done(null,canvas);};img.onerror=e=>done(e,canvas);img.src=tileImageUrl(parent);return canvas;
   }
 });
-const overview=new OverviewLayer({minZoom:8,maxZoom:17,bounds:WORLD_BOUNDS,keepBuffer:1,updateWhenIdle:true,attribution:"Imagery: U.S. Geological Survey, National Geospatial Program / USDA NAIP"}).addTo(map);
+const overview=new OverviewLayer({minZoom:8,maxZoom:17,maxNativeZoom:10,bounds:WORLD_BOUNDS,keepBuffer:1,updateWhenIdle:true,attribution:"USGS · USDA NAIP · локальная карта"}).addTo(map);
 let detailLayer=null,detailAnchor=null;
 function detailBounds(lat,lng){
   const dLat=detailRadius/mlat,dLng=detailRadius/mlng;
@@ -35,7 +35,7 @@ function refreshDetail(force=false){
   if(map.getZoom()<14){if(detailLayer){map.removeLayer(detailLayer);detailLayer=null;}return;}
   if(!force&&detailAnchor&&map.distance(detailAnchor,[player.lat,player.lng])<detailShift)return;
   const bounds=detailBounds(player.lat,player.lng);
-  const next=new OfflineImageLayer({minZoom:14,maxZoom:17,bounds,keepBuffer:1,updateWhenIdle:true,attribution:"USGS / USDA NAIP"}).addTo(map);
+  const next=new OfflineImageLayer({minZoom:14,maxZoom:17,maxNativeZoom:16,bounds,keepBuffer:1,updateWhenIdle:true,attribution:"USGS · USDA NAIP · локальная карта"}).addTo(map);
   if(detailLayer)map.removeLayer(detailLayer);
   detailLayer=next;detailAnchor=L.latLng(player.lat,player.lng);
 }
