@@ -36,5 +36,4 @@ export const obstacles=[
  {x:1150,y:820,w:66,h:38,type:"table"},{x:1215,y:960,w:64,h:38,type:"table"},
  {x:1145,y:900,w:28,h:28,type:"fire"},{x:1270,y:870,w:30,h:30,type:"barrel"}
 ];
-export const exploredStart={x:STATION.x,y:STATION.y,r:245};
 export function isInsideWorld(x,y){return x>=0&&y>=0&&x<WORLD.width&&y<WORLD.height;}
