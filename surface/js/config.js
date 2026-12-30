@@ -1,0 +1,1 @@
+export const WORLD={width:2800,height:2100,cell:24};export const PLAYER={speed:150,radius:8};export const CAMERA={min:.28,max:1.65,step:.1};
