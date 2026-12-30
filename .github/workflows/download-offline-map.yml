@@ -91,7 +91,7 @@ jobs:
                       with urllib.request.urlopen(request, timeout=60) as response:
                           data = response.read()
                       if len(data) < 100 or not data.startswith(b"\xff\xd8"):
-                          raise RuntimeError("USGS returned a non-JPEG or empty image")
+                          raise RuntimeError("USGS returned a non-image or empty tile")
                       path.parent.mkdir(parents=True, exist_ok=True)
                       tmp = path.with_suffix(".jpg.tmp")
                       tmp.write_bytes(data)
