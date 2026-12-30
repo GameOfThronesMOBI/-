@@ -1,5 +1,5 @@
-const APP_CACHE="dead-zone-shell-v3",RUNTIME_CACHE="dead-zone-runtime-v1",MAP_CACHE="dead-zone-map-v1";
-const SHELL=["./","./index.html","./css/style.css","./js/main.js","./js/world.js","./js/supabase-config.js","./manifest.json"];
+const APP_CACHE="dead-zone-shell-v4",RUNTIME_CACHE="dead-zone-runtime-v1",MAP_CACHE="dead-zone-map-v1";
+const SHELL=["./","./index.html","./css/style.css","./js/main.js","./js/world.js","./js/data-store.js","./manifest.json"];
 const CDN=["https://cdn.jsdelivr.net/npm/leaflet@1.9.4/+esm","https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"];
 self.addEventListener("install",event=>event.waitUntil((async()=>{
  const app=await caches.open(APP_CACHE);await app.addAll(SHELL);
