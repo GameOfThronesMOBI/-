@@ -1,8 +1,10 @@
 import L from "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/+esm";
-// Долина реки Кутеней, северный Айдахо. Игровая территория около 8 × 8 км.
-const C=[48.75,-116.34],W=4000,H=4000,CELL=50,SPEED=2.4,mlat=111320,mlng=111320*Math.cos(C[0]*Math.PI/180);
-const map=L.map("world",{zoomControl:false,preferCanvas:true}).setView(C,15);
-const fallback=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:20,attribution:"Satellite imagery © Esri, Maxar, Earthstar Geographics"}).addTo(map);
+// Долина реки Кутеней, северный Айдахо. Фиксированный игровой квадрат 50 × 50 км.
+const C=[48.75,-116.34],W=25000,H=25000,CELL=100,SPEED=2.4,mlat=111320,mlng=111320*Math.cos(C[0]*Math.PI/180);
+const WORLD_BOUNDS=L.latLngBounds([C[0]-H/mlat,C[1]-W/mlng],[C[0]+H/mlat,C[1]+W/mlng]);
+const map=L.map("world",{zoomControl:false,preferCanvas:true,maxBounds:WORLD_BOUNDS,maxBoundsViscosity:1}).setView(C,13);
+map.setMaxBounds(WORLD_BOUNDS);
+const fallback=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:20,bounds:WORLD_BOUNDS,attribution:"Satellite imagery © Esri, Maxar, Earthstar Geographics"}).addTo(map);
 async function addHighResolutionAerial(){
   window.L=L;
   await new Promise((resolve,reject)=>{
@@ -14,6 +16,7 @@ async function addHighResolutionAerial(){
   const aerial=L.esri.imageMapLayer({
     url:"https://giscenter.rdc.isu.edu/server/rest/services/NAIP/NAIP/ImageServer",
     format:"jpgpng",
+    bounds:WORLD_BOUNDS,
     attribution:"Idaho NAIP © USDA FSA / Idaho State University"
   });
   let settled=false;
@@ -37,7 +40,7 @@ function nearest(p){if(!bad.has(k(p.x,p.y)))return p;for(let r=1;r<15;r++)for(le
 s=nearest(s);g=nearest(g);if(!s||!g)return null;let open=[s],came=new Map(),gs=new Map([[k(s.x,s.y),0]]),fs=new Map([[k(s.x,s.y),Math.hypot(g.x-s.x,g.y-s.y)]]),closed=new Set(),dirs=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]];
 while(open.length){open.sort((a,b)=>(fs.get(k(a.x,a.y))??1e9)-(fs.get(k(b.x,b.y))??1e9));let cur=open.shift(),ck=k(cur.x,cur.y);if(cur.x===g.x&&cur.y===g.y){let out=[cur],q=ck;while(came.has(q)){let p=came.get(q);out.unshift(p);q=k(p.x,p.y);}return [a,...out.slice(1,-1).map(p=>({x:n(p.x,p.y).wx,y:n(p.x,p.y).wy})),b].map(ll);}
 closed.add(ck);for(let [dx,dy] of dirs){let x=cur.x+dx,y=cur.y+dy,key=k(x,y);if(x<0||y<0||x>=cols||y>=rows||bad.has(key)||closed.has(key))continue;if(dx&&dy&&(bad.has(k(cur.x+dx,cur.y))||bad.has(k(cur.x,cur.y+dy))))continue;let score=(gs.get(ck)??1e9)+(dx&&dy?1.414:1);if(score<(gs.get(key)??1e9)){came.set(key,cur);gs.set(key,score);fs.set(key,score+Math.hypot(g.x-x,g.y-y));if(!open.some(p=>p.x===x&&p.y===y))open.push({x,y});}}}return null;}
-async function load(){let s=C[0]-H/mlat,n=C[0]+H/mlat,w=C[1]-W/mlng,e=C[1]+W/mlng,q=`[out:json][timeout:25];(way["building"](${s},${w},${n},${e});way["barrier"~"^(fence|wall|retaining_wall|hedge)$"](${s},${w},${n},${e}););out geom;`;let data=null;for(let url of ["https://overpass.kumi.systems/api/interpreter","https://overpass-api.de/api/interpreter"]){try{let controller=new AbortController();let timer=setTimeout(()=>controller.abort(),7000);let r=await fetch(url,{method:"POST",body:q,headers:{"Content-Type":"text/plain"},signal:controller.signal});clearTimeout(timer);if(r.ok){data=await r.json();break;}}catch(e){}}
+async function load(){let s=C[0]-H/mlat,n=C[0]+H/mlat,w=C[1]-W/mlng,e=C[1]+W/mlng,q=`[out:json][timeout:60];(way["building"](${s},${w},${n},${e});way["barrier"~"^(fence|wall|retaining_wall|hedge)$"](${s},${w},${n},${e}););out geom;`;let data=null;for(let url of ["https://overpass.kumi.systems/api/interpreter","https://overpass-api.de/api/interpreter"]){try{let controller=new AbortController();let timer=setTimeout(()=>controller.abort(),20000);let r=await fetch(url,{method:"POST",body:q,headers:{"Content-Type":"text/plain"},signal:controller.signal});clearTimeout(timer);if(r.ok){data=await r.json();break;}}catch(e){}}
 if(!data){status.textContent="СПУТНИК";say("Снимки загружены, но сервис контуров зданий не ответил.");return;}
 let feats=data.elements.filter(e=>e.geometry?.length>2).map(e=>({type:"Feature",properties:e.tags||{},geometry:{type:"Polygon",coordinates:[[...e.geometry.map(p=>[p.lon,p.lat]),[e.geometry[0].lon,e.geometry[0].lat]]]}}));
 let layer=L.geoJSON({type:"FeatureCollection",features:feats},{style:{color:"#f2e7cb",weight:1.15,fillColor:"#263027",fillOpacity:.24}}).addTo(map);
