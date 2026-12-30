@@ -64,41 +64,80 @@ export class Renderer{
   }
  }
  drawMainStation(c,r){
-  // Deep underground station hall: three parallel naves, worn stone floor and heavy pylons.
-  rect(c,r.x-16,r.y-16,r.w+32,r.h+32,"#171c18","#080c09",5);
-  rect(c,r.x-8,r.y-8,r.w+16,r.h+16,"#777363","#aaa18a",3);
-  rect(c,r.x,r.y,r.w,r.h,"#5b5a4e","#c0b69a",2);
-  const g=c.createLinearGradient(r.x,r.y,r.x+r.w,r.y+r.h);
-  g.addColorStop(0,"#777365");g.addColorStop(.48,"#55564c");g.addColorStop(1,"#3b4038");
-  rect(c,r.x+7,r.y+7,r.w-14,r.h-14,g);
-  this.tileFloor(c,r.x+10,r.y+10,r.w-20,r.h-20,34);
-  this.floorDamage(c,r.x+12,r.y+12,r.w-24,r.h-24,91);
-  // Three longitudinal halls separated by monumental pylon rows.
-  const x1=r.x+164,x2=r.x+r.w-164;
-  rect(c,x1,r.y+20,14,r.h-40,"#3d4038","#8d8774",2);
-  rect(c,x2-14,r.y+20,14,r.h-40,"#3d4038","#8d8774",2);
-  // Central worn runner and tiled side aisles.
-  rect(c,x1+20,r.y+18,x2-x1-40,r.h-36,"#48483f","#817966",2);
-  for(let y=r.y+26;y<r.y+r.h-25;y+=44){
-   line(c,x1+22,y,x2-22,y,"#6d695b",1);
+  // Large VDNKh hall: two parallel tracks, three broad platforms and warm monumental architecture.
+  rect(c,r.x-24,r.y-24,r.w+48,r.h+48,"#30271e","#17140f",8);
+  rect(c,r.x-12,r.y-12,r.w+24,r.h+24,"#8c7554","#d1b78b",4);
+  rect(c,r.x,r.y,r.w,r.h,"#9a8462","#e0c69a",3);
+  const floor=c.createLinearGradient(r.x,r.y,r.x,r.y+r.h);
+  floor.addColorStop(0,"#b59b70");floor.addColorStop(.45,"#8e7959");floor.addColorStop(1,"#6f6049");
+  rect(c,r.x+8,r.y+8,r.w-16,r.h-16,floor);
+  // Large warm stone floor slabs, ochre inlays and worn patches.
+  for(let y=r.y+18;y<r.y+r.h-18;y+=48){
+   for(let x=r.x+18;x<r.x+r.w-18;x+=48){
+    const v=rand(x*1.7+y*2.3);
+    c.fillStyle=v>.6?"rgba(226,199,151,.23)":v>.3?"rgba(67,49,31,.12)":"rgba(35,30,23,.10)";
+    c.fillRect(x,y,44,44);c.strokeStyle="rgba(45,34,23,.28)";c.lineWidth=1;c.strokeRect(x,y,44,44);
+   }
   }
-  // Pylons with layered stone capitals and dark recessed centres.
-  // Pylons are drawn from the same obstacle data used by A* collision.
-  // Worn marble / concrete wall panels and ventilation grilles.
-  for(let x=r.x+18;x<r.x+r.w-24;x+=62){
-   rect(c,x,r.y+9,43,9,"#777568","#a49b83",1);
-   rect(c,x,r.y+r.h-18,43,9,"#777568","#a49b83",1);
+  // Monumental side walls with repeated warm-lit architectural bays.
+  for(let x=r.x+26;x<r.x+r.w-40;x+=112){
+   rect(c,x,r.y+10,78,18,"#6b4930","#c49b62",2);
+   rect(c,x,r.y+r.h-28,78,18,"#6b4930","#c49b62",2);
+   rect(c,x+7,r.y+13,64,10,"#b58a55");
+   rect(c,x+7,r.y+r.h-25,64,10,"#b58a55");
   }
-  // Doorways into adjoining passages are kept visually open.
-  rect(c,STATION.x-38,r.y-3,76,20,"#262a23");
-  rect(c,STATION.x-38,r.y+r.h-17,76,20,"#262a23");
-  rect(c,r.x-3,STATION.y-38,20,76,"#262a23");
-  rect(c,r.x+r.w-17,STATION.y-38,20,76,"#262a23");
-  // Platform edge strips and rail grooves are part of the station's floor plan.
-  rect(c,x1+44,r.y+42,7,r.h-84,"#b29b6c");
-  rect(c,x2-51,r.y+42,7,r.h-84,"#b29b6c");
-  line(c,x1+57,r.y+42,x1+57,r.y+r.h-42,"#282d28",3);
-  line(c,x2-64,r.y+42,x2-64,r.y+r.h-42,"#282d28",3);
+  // Platforms: outer side platforms and a wide central island between the two tracks.
+  const track1=r.y+r.h*.37, track2=r.y+r.h*.63, railGap=62;
+  rect(c,r.x+24,r.y+48,r.w-48,track1-r.y-70,"#b39a70","#6c5033",3);
+  rect(c,r.x+24,track1+railGap,r.w-48,track2-track1-railGap*2,"#c1a477","#6c5033",3);
+  rect(c,r.x+24,track2+railGap,r.w-48,r.y+r.h-48-(track2+railGap),"#aa9068","#6c5033",3);
+  // Platform edge warning strips.
+  for(const yy of [track1-13,track1+railGap+8,track2-railGap-13,track2+13]){
+   rect(c,r.x+32,yy,r.w-64,9,"#d6b24f");
+   for(let x=r.x+38;x<r.x+r.w-40;x+=22)rect(c,x,yy+1,10,7,"#423a2b");
+  }
+  // Two complete parallel rail beds with ballast, sleepers and paired steel rails.
+  for(const cy of [track1,track2]){
+   rect(c,r.x+24,cy-railGap/2,r.w-48,railGap,"#40382d","#241e17",2);
+   for(let x=r.x+30;x<r.x+r.w-35;x+=28)rect(c,x,cy-railGap/2+5,13,railGap-10,"#806747");
+   for(const dy of [-17,17]){
+    line(c,r.x+28,cy+dy,r.x+r.w-28,cy+dy,"#252a29",9);
+    line(c,r.x+28,cy+dy-2,r.x+r.w-28,cy+dy-2,"#a7a39a",3);
+    line(c,r.x+28,cy+dy+2,r.x+r.w-28,cy+dy+2,"#5e625f",2);
+   }
+   // Dark tunnel mouths at both ends of each track.
+   for(const ex of [r.x+8,r.x+r.w-48]){
+    rect(c,ex,cy-48,40,96,"#211c18","#8c714c",3);
+    rect(c,ex+6,cy-39,28,78,"#080b0a");
+    for(let k=0;k<4;k++)line(c,ex+8+k*7,cy-35,ex+8+k*7,cy+35,"#373a35",2);
+   }
+  }
+  // Repeated square stone columns with layered capitals; collision positions live in map-data.
+  for(const o of obstacles.filter(o=>o.type==="pillar"&&o.x>=r.x&&o.x<=r.x+r.w&&o.y>=r.y&&o.y<=r.y+r.h)){
+   this.drawPylon(c,o.x,o.y,Math.max(o.w,o.h));
+  }
+  // Warm lamps, wall sconces and illuminated ceiling bays.
+  for(let x=r.x+90;x<r.x+r.w-70;x+=180){
+   for(const yy of [r.y+42,r.y+r.h-42]){
+    c.fillStyle="rgba(255,194,105,.18)";c.beginPath();c.arc(x,yy,34,0,Math.PI*2);c.fill();
+    rect(c,x-13,yy-7,26,14,"#d9ae65","#f4d59a",2);
+   }
+  }
+  // Timber market kiosks and inhabited corners bring color and life to the station.
+  rect(c,r.x+70,r.y+74,150,58,"#765037","#d0a66b",3);
+  rect(c,r.x+80,r.y+82,130,18,"#b47a43","#e0bd7e",2);
+  for(let i=0;i<5;i++)rect(c,r.x+88+i*23,r.y+105,17,18,["#8c4935","#64744e","#b18a4e","#784f3d","#a9a06f"][i]);
+  rect(c,r.x+r.w-235,r.y+r.h-138,160,58,"#69452f","#c59a63",3);
+  rect(c,r.x+r.w-224,r.y+r.h-130,138,18,"#b47a43","#e0bd7e",2);
+  // Benches and seating on the platforms.
+  for(let x=r.x+300;x<r.x+r.w-300;x+=260){
+   rect(c,x,r.y+190,92,18,"#69472f","#b88b58",2);
+   rect(c,x,track1+railGap+55,92,18,"#69472f","#b88b58",2);
+   rect(c,x,r.y+r.h-210,92,18,"#69472f","#b88b58",2);
+  }
+  // Decorative station name plaques.
+  rect(c,r.x+r.w/2-105,r.y+35,210,34,"#493324","#d2ad73",3);
+  c.fillStyle="#f0d39c";c.font="bold 19px Georgia";c.textAlign="center";c.fillText("ВДНХ",r.x+r.w/2,r.y+59);
  }
  drawPylon(c,x,y,s){
   c.save();c.shadowColor="#0b0e0b";c.shadowBlur=7;c.shadowOffsetX=3;c.shadowOffsetY=4;
@@ -202,9 +241,9 @@ export class Renderer{
   }
  }
  drawStationLabel(c){
-  c.save();c.fillStyle="#e0d3b4";c.font="bold 22px Arial";c.textAlign="center";
-  c.fillText("ВДНХ",STATION.x,STATION.y-112);
-  c.fillStyle="#bdb295";c.font="10px Arial";c.fillText("ЖИЛАЯ СТАНЦИЯ · ВЕСТИБЮЛЬ",STATION.x,STATION.y-91);c.restore();
+  c.save();c.fillStyle="#f0d39c";c.font="bold 22px Georgia";c.textAlign="center";
+  c.fillText("СТАНЦИЯ ВДНХ",STATION.x,STATION.y-440);
+  c.fillStyle="#d1b27b";c.font="11px Arial";c.fillText("ЖИЛАЯ СТАНЦИЯ · ДВА ПУТИ · ПЛАТФОРМЫ",STATION.x,STATION.y-418);c.restore();
  }
  drawRoute(c,path,index){
   if(!path||path.length<2)return;c.save();c.strokeStyle="#d6bd7b";c.lineWidth=4;c.setLineDash([12,9]);c.beginPath();
