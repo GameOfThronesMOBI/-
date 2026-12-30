@@ -2,7 +2,7 @@ import {PLAYER,CAMERA,STATION,WORLD} from "./config.js";
 import {findPath,canStand} from "./pathfinding.js";
 import {isInsideWorld} from "./map-data.js";
 export class Game{
- constructor(renderer,ui){this.renderer=renderer;this.ui=ui;this.player={x:STATION.x,y:STATION.y};this.target=null;this.path=null;this.pathIndex=0;this.moving=false;this.last=0;this.drag=null;this.zoom=Math.max(CAMERA.minZoom,Math.min(.7,Math.min(renderer.w/1400,renderer.h/1400)*.9));this.renderer.camera.zoom=this.zoom;this.bind();this.frame=this.frame.bind(this);requestAnimationFrame(this.frame);}
+ constructor(renderer,ui){this.renderer=renderer;this.ui=ui;this.player={x:STATION.x,y:STATION.y};this.target=null;this.path=null;this.pathIndex=0;this.moving=false;this.last=0;this.drag=null;this.zoom=Math.max(CAMERA.minZoom,Math.min(.7,Math.min(renderer.w/1900,renderer.h/1500)*.9));this.renderer.camera.zoom=this.zoom;this.bind();this.frame=this.frame.bind(this);requestAnimationFrame(this.frame);}
  bind(){const cv=this.renderer.canvas;
  cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);this.drag={x:e.clientX,y:e.clientY,cx:this.renderer.camera.x,cy:this.renderer.camera.y,moved:false};});
  cv.addEventListener("pointermove",e=>{if(!this.drag)return;const dx=e.clientX-this.drag.x,dy=e.clientY-this.drag.y;if(Math.hypot(dx,dy)>6)this.drag.moved=true;if(this.drag.moved){const z=this.renderer.camera.zoom;this.renderer.camera.x=this.drag.cx-dx/z;this.renderer.camera.y=this.drag.cy-dy/z;this.clampCamera();}});
