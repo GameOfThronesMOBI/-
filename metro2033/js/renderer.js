@@ -135,9 +135,9 @@ export class Renderer{
    rect(c,x,track1+railGap+55,92,18,"#69472f","#b88b58",2);
    rect(c,x,r.y+r.h-210,92,18,"#69472f","#b88b58",2);
   }
-  // Decorative station name plaques.
-  rect(c,r.x+r.w/2-105,r.y+35,210,34,"#493324","#d2ad73",3);
-  c.fillStyle="#f0d39c";c.font="bold 19px Georgia";c.textAlign="center";c.fillText("ВДНХ",r.x+r.w/2,r.y+59);
+  // One station name plaque only; the hall itself stays visually uncluttered.
+  rect(c,r.x+r.w/2-112,r.y+18,224,38,"#493324","#d2ad73",3);
+  c.fillStyle="#f0d39c";c.font="bold 20px Georgia";c.textAlign="center";c.fillText("СТАНЦИЯ ВДНХ",r.x+r.w/2,r.y+44);
  }
  drawPylon(c,x,y,s){
   c.save();c.shadowColor="#0b0e0b";c.shadowBlur=7;c.shadowOffsetX=3;c.shadowOffsetY=4;
@@ -172,8 +172,6 @@ export class Renderer{
   line(c,965,815,1035,815,"#28251f",3);line(c,1382,815,1445,815,"#28251f",3);
   rect(c,965,818,70,5,"#705b43");rect(c,1382,818,63,5,"#66513f");
   for(const p of [{x:1090,y:735,w:24,h:24,t:"lamp"},{x:1300,y:735,w:24,h:24,t:"lamp"},{x:1090,y:1040,w:24,h:24,t:"lamp"},{x:1300,y:1040,w:24,h:24,t:"lamp"}])this.drawProp(c,p);
-  rect(c,1160,720,78,15,"#3d3328","#9a8056",1);
-  c.fillStyle="#d0b98b";c.font="bold 9px Arial";c.textAlign="center";c.fillText("ВДНХ",1199,731);
  }
  drawProp(c,p){
   c.save();
@@ -206,7 +204,10 @@ export class Renderer{
  }
  drawTracks(c){
   for(const r of corridors){
-   const horizontal=r.axis==="h";
+   // Only the east-west approach corridors continue the two station tracks.
+   // North/south passages are pedestrian/service tunnels, not extra rail lines.
+   if(r.axis!=="h")continue;
+   const horizontal=true;
    c.save();c.strokeStyle="#171c19";c.lineWidth=5;c.beginPath();
    if(horizontal){for(const y of [r.y+r.h*.36,r.y+r.h*.64]){c.moveTo(r.x+5,y);c.lineTo(r.x+r.w-5,y);}}
    else{for(const x of [r.x+r.w*.36,r.x+r.w*.64]){c.moveTo(x,r.y+5);c.lineTo(x,r.y+r.h-5);}}
@@ -241,9 +242,7 @@ export class Renderer{
   }
  }
  drawStationLabel(c){
-  c.save();c.fillStyle="#f0d39c";c.font="bold 22px Georgia";c.textAlign="center";
-  c.fillText("СТАНЦИЯ ВДНХ",STATION.x,STATION.y-440);
-  c.fillStyle="#d1b27b";c.font="11px Arial";c.fillText("ЖИЛАЯ СТАНЦИЯ · ДВА ПУТИ · ПЛАТФОРМЫ",STATION.x,STATION.y-418);c.restore();
+  // No floating duplicate labels: the only station sign is mounted inside the hall.
  }
  drawRoute(c,path,index){
   if(!path||path.length<2)return;c.save();c.strokeStyle="#d6bd7b";c.lineWidth=4;c.setLineDash([12,9]);c.beginPath();
