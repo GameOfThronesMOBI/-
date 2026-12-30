@@ -146,10 +146,7 @@ export class Renderer{
    rect(c,ex,r.y+54,9,r.h-108,"#d5b44e");
    for(let y=r.y+60;y<r.y+r.h-60;y+=24)rect(c,ex+1,y,7,10,"#51432d");
   }
-  // Monumental columns in two orderly rows on the island platform.
-  for(let y=r.y+130;y<r.y+r.h-110;y+=190){
-   for(const x of [px+74,px+pw-74])this.drawPylon(c,x-19,y-19,38);
-  }
+  // Column positions come only from map-data; rendered positions match pathfinding blockers.
   // Benches, lamps, notice boards and a few lived-in Metro 2033 details.
   for(let y=r.y+150;y<r.y+r.h-120;y+=250){
    rect(c,px+118,y,pw-236,18,"#5a402b","#b18a58",2);
@@ -213,7 +210,17 @@ export class Renderer{
  }
  drawProp(c,p){
   c.save();
-  if(p.t==="stall"){
+  if(p.t==="tent"){
+   rect(c,p.x+5,p.y+7,p.w,p.h,"#25231d","#11130f",4);
+   c.fillStyle="#62634b";c.beginPath();c.moveTo(p.x+3,p.y+8);c.lineTo(p.x+p.w/2,p.y);c.lineTo(p.x+p.w-3,p.y+8);c.lineTo(p.x+p.w-3,p.y+p.h-8);c.lineTo(p.x+p.w/2,p.y+p.h);c.lineTo(p.x+3,p.y+p.h-8);c.closePath();c.fill();
+   c.strokeStyle="#a39a73";c.lineWidth=3;c.stroke();
+   line(c,p.x+p.w/2,p.y+8,p.x+p.w/2,p.y+p.h-8,"#3b4032",2);
+   rect(c,p.x+p.w/2-13,p.y+p.h-24,26,16,"#3d4033","#b5a77d",2);
+  }else if(p.t==="shelf"){
+   rect(c,p.x+3,p.y+4,p.w,p.h,"#30271d","#17130f",3);
+   rect(c,p.x,p.y,p.w,p.h-5,"#745a3b","#c09a65",2);
+   for(let x=p.x+10;x<p.x+p.w-8;x+=34)rect(c,x,p.y+4,25,p.h-13,rand(x+p.y)>.5?"#777b66":"#8a6b45","#463b2b",1);
+  }else if(p.t==="stall"){
    rect(c,p.x+4,p.y+5,p.w,p.h,"#302b22","#171a15",3);
    rect(c,p.x,p.y,p.w,p.h-8,"#725b40","#b49a6e",2);
    rect(c,p.x+5,p.y+5,p.w-10,10,"#403b30");
@@ -268,7 +275,7 @@ export class Renderer{
   for(const o of obstacles){
    c.save();
    if(o.type==="pillar"){this.drawPylon(c,o.x,o.y,Math.max(o.w,o.h));}
-   else if(["stall","bunks","table","fire","barrel"].includes(o.type)){this.drawProp(c,o);}
+   else if(["stall","bunks","table","fire","barrel","tent","shelf"].includes(o.type)){this.drawProp(c,{...o,t:o.type});}
    else if(o.type==="wagon"){
     rect(c,o.x+5,o.y+6,o.w,o.h,"#1c211d","#080b09",4);
     rect(c,o.x,o.y,o.w,o.h,"#3f5146","#a49a7e",3);
