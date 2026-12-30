@@ -130,8 +130,9 @@ export class Renderer{
   // VDNKh is an inhabited refuge: improvised stalls, sleeping places, lamps and a communal fire.
   // Solid furniture and market stalls are rendered from obstacles, so visuals and collision stay aligned.
   // Cloth awnings, wires and improvised signs.
-  line(c,1010,770,1080,770,"#28251f",3);line(c,1325,770,1390,770,"#28251f",3);
-  rect(c,1012,773,64,5,"#705b43");rect(c,1328,773,58,5,"#66513f");
+  line(c,965,815,1035,815,"#28251f",3);line(c,1382,815,1445,815,"#28251f",3);
+  rect(c,965,818,70,5,"#705b43");rect(c,1382,818,63,5,"#66513f");
+  for(const p of [{x:1090,y:735,w:24,h:24,t:"lamp"},{x:1300,y:735,w:24,h:24,t:"lamp"},{x:1090,y:1040,w:24,h:24,t:"lamp"},{x:1300,y:1040,w:24,h:24,t:"lamp"}])this.drawProp(c,p);
   rect(c,1160,720,78,15,"#3d3328","#9a8056",1);
   c.fillStyle="#d0b98b";c.font="bold 9px Arial";c.textAlign="center";c.fillText("ВДНХ",1199,731);
  }
