@@ -1,0 +1,10 @@
+{
+  "name": "DEAD ZONE",
+  "short_name": "DEAD ZONE",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0f0c",
+  "theme_color": "#111512",
+  "description": "Постапокалиптический мир — офлайн карта"
+}
