@@ -61,7 +61,7 @@ async function downloadOfflineMap(){
       }
     }
     addBounds(WORLD_BOUNDS,8,12);
-    addBounds(detailBounds(player.lat,player.lng),13,17);
+    addBounds(detailBounds(player.lat,player.lng),13,16);
     const unique=[...new Map(tasks.map(t=>[t.z+"/"+t.y+"/"+t.x,t])).values()];
     const cache=await caches.open("dead-zone-map-v1");
     let done=0,failed=0;
