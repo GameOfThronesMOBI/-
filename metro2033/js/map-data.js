@@ -31,8 +31,8 @@ export const obstacles=[
  {x:1180,y:330,w:45,h:25,type:"crate"},{x:1170,y:1450,w:58,h:28,type:"debris"},
  {x:570,y:878,w:50,h:42,type:"wagon"},{x:1770,y:878,w:60,h:40,type:"wagon"},
  {x:1168,y:620,w:64,h:34,type:"wagon"},{x:1168,y:1150,w:64,h:34,type:"wagon"},
- {x:1000,y:790,w:78,h:42,type:"stall"},{x:1320,y:790,w:76,h:42,type:"stall"},
- {x:1000,y:965,w:74,h:42,type:"bunks"},{x:1320,y:965,w:76,h:42,type:"bunks"},
+ {x:960,y:830,w:78,h:42,type:"stall"},{x:1380,y:830,w:76,h:42,type:"stall"},
+ {x:950,y:1035,w:74,h:42,type:"bunks"},{x:1380,y:1035,w:76,h:42,type:"bunks"},
  {x:1150,y:820,w:66,h:38,type:"table"},{x:1215,y:960,w:64,h:38,type:"table"},
  {x:1145,y:900,w:28,h:28,type:"fire"},{x:1270,y:870,w:30,h:30,type:"barrel"}
 ];
