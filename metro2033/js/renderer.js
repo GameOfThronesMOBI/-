@@ -206,7 +206,7 @@ export class Renderer{
   for(const r of corridors){
    // Only the east-west approach corridors continue the two station tracks.
    // North/south passages are pedestrian/service tunnels, not extra rail lines.
-   if(r.axis!=="h")continue;
+   if(r.axis!=="h"||r.w<400||r.y<800||r.y>950)continue;
    const horizontal=true;
    c.save();c.strokeStyle="#171c19";c.lineWidth=5;c.beginPath();
    if(horizontal){for(const y of [r.y+r.h*.36,r.y+r.h*.64]){c.moveTo(r.x+5,y);c.lineTo(r.x+r.w-5,y);}}
