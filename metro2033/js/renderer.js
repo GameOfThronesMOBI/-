@@ -51,16 +51,24 @@ export class Renderer{
  drawRooms(c){
   for(const r of rooms){
    if(r.type==="station"){this.drawMainStation(c,r);continue;}
-   rect(c,r.x-7,r.y-7,r.w+14,r.h+14,"#242821","#11150f",3);
-   rect(c,r.x,r.y,r.w,r.h,"#55564a","#8b8573",3);
-   rect(c,r.x+7,r.y+7,r.w-14,r.h-14,"#30372f");
-   this.tileFloor(c,r.x+10,r.y+10,r.w-20,r.h-20,28);
+   // Attached station rooms: individual stone floors, thick walls, doors and readable signage.
+   rect(c,r.x-8,r.y-8,r.w+16,r.h+16,"#24231f","#11140f",4);
+   rect(c,r.x,r.y,r.w,r.h,"#75664e","#c4a779",3);
+   const floor=c.createLinearGradient(r.x,r.y,r.x+r.w,r.y+r.h);
+   floor.addColorStop(0,"#8a795c");floor.addColorStop(1,"#514b3e");
+   rect(c,r.x+7,r.y+7,r.w-14,r.h-14,floor);
+   this.tileFloor(c,r.x+10,r.y+10,r.w-20,r.h-20,24);
    this.floorDamage(c,r.x+8,r.y+8,r.w-16,r.h-16,Math.floor(r.x+r.y));
-   // Wall-mounted shelves and work surfaces make utility rooms read as spaces, not boxes.
-   rect(c,r.x+18,r.y+18,r.w*.38,13,"#655b48","#98886a",2);
-   rect(c,r.x+r.w*.57,r.y+r.h-34,r.w*.31,16,"#514b3e","#8a795c",2);
-   for(let i=0;i<3;i++)rect(c,r.x+24+i*18,r.y+20,8,9,["#8d8064","#6e7568","#8b694e"][i]);
-   this.doorMark(c,r);
+   // Workbench, cabinets and shelves vary by room size.
+   rect(c,r.x+16,r.y+18,r.w*.48,16,"#514331","#a88a5e",2);
+   rect(c,r.x+r.w*.62,r.y+r.h-34,r.w*.27,18,"#514b3e","#a88a5e",2);
+   for(let i=0;i<4;i++)rect(c,r.x+20+i*18,r.y+21,12,10,["#9b8056","#64715c","#87684a","#a69a76"][i]);
+   rect(c,r.x+r.w/2-25,r.y-2,50,12,"#252820","#b59b70",2);
+   rect(c,r.x+r.w/2-20,r.y+2,40,6,"#a27d4f");
+   // Room name plate.
+   rect(c,r.x+12,r.y+42,r.w-24,22,"#3d3327","#aa8b5c",1);
+   c.fillStyle="#e0c99d";c.font="bold 10px sans-serif";c.textAlign="center";
+   c.fillText(r.name||"СЛУЖЕБНОЕ ПОМЕЩЕНИЕ",r.x+r.w/2,r.y+57, r.w-30);
   }
  }
  drawMainStation(c,r){
