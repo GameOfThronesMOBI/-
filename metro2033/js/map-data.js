@@ -2,14 +2,7 @@ import {WORLD,STATION} from "./config.js";
 // Авторская схема тестового участка: ВДНХ и четыре уходящих от неё тоннельных направления.
 // Все координаты относятся к единому непрерывному пространству мира.
 export const rooms=[
- {x:520,y:500,w:1360,h:800,type:"station",name:"ВДНХ"},
- {x:760,y:520,w:145,h:110,type:"room",name:"Склад"},
- {x:1500,y:570,w:150,h:115,type:"room",name:"Техническая"},
- {x:770,y:1160,w:170,h:120,type:"room",name:"Медпункт"},
- {x:1510,y:1160,w:170,h:120,type:"room",name:"Жилой сектор"},
- {x:1080,y:280,w:240,h:120,type:"room",name:"Пост охраны"},
- {x:1080,y:1400,w:240,h:120,type:"room",name:"Старый переход"}
-];
+ {x:520,y:500,w:1360,h:800,type:"station",name:"ВДНХ"}
 export const corridors=[
  {x:1160,y:210,w:80,h:490,axis:"v"},
  {x:1160,y:1100,w:80,h:500,axis:"v"},
@@ -37,5 +30,5 @@ export const obstacles=[
  {x:1180,y:330,w:45,h:25,type:"crate"},{x:1170,y:1450,w:58,h:28,type:"debris"},
  {x:570,y:878,w:50,h:42,type:"wagon"},{x:1770,y:878,w:60,h:40,type:"wagon"},
  {x:1168,y:420,w:64,h:34,type:"wagon"},{x:1168,y:1320,w:64,h:34,type:"wagon"}
-];;
+];
 export function isInsideWorld(x,y){return x>=0&&y>=0&&x<WORLD.width&&y<WORLD.height;}
