@@ -2,31 +2,33 @@ import L from "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/+esm";
 // Долина реки Кутеней, северный Айдахо. Фиксированный игровой квадрат 50 × 50 км.
 const C=[48.75,-116.34],W=25000,H=25000,CELL=100,SPEED=2.4,mlat=111320,mlng=111320*Math.cos(C[0]*Math.PI/180);
 const WORLD_BOUNDS=L.latLngBounds([C[0]-H/mlat,C[1]-W/mlng],[C[0]+H/mlat,C[1]+W/mlng]);
-const map=L.map("world",{zoomControl:false,preferCanvas:true,maxBounds:WORLD_BOUNDS,maxBoundsViscosity:1}).setView(C,13);
+const map=L.map("world",{zoomControl:false,preferCanvas:true,maxBounds:WORLD_BOUNDS,maxBoundsViscosity:1,minZoom:8,maxZoom:18}).setView(C,13);
 map.setMaxBounds(WORLD_BOUNDS);
-const fallback=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:20,bounds:WORLD_BOUNDS,attribution:"Satellite imagery © Esri, Maxar, Earthstar Geographics"}).addTo(map);
-async function addHighResolutionAerial(){
-  window.L=L;
-  await new Promise((resolve,reject)=>{
-    const script=document.createElement("script");
-    script.src="https://cdn.jsdelivr.net/npm/esri-leaflet@3.0.19/dist/esri-leaflet.js";
-    script.onload=resolve;script.onerror=reject;document.head.appendChild(script);
-  });
-  if(!L.esri?.imageMapLayer)throw new Error("Esri Leaflet не загрузился");
-  const aerial=L.esri.imageMapLayer({
-    url:"https://giscenter.rdc.isu.edu/server/rest/services/NAIP/NAIP/ImageServer",
-    format:"jpgpng",
-    bounds:WORLD_BOUNDS,
-    attribution:"Idaho NAIP © USDA FSA / Idaho State University"
-  });
-  let settled=false;
-  const fallbackTimer=setTimeout(()=>{
-    if(!settled){settled=true;map.removeLayer(aerial);status.textContent="СПУТНИК";say("NAIP не ответил за 12 секунд. Оставлен резервный спутниковый слой.");}
-  },12000);
-  aerial.once("load",()=>{if(!settled){settled=true;clearTimeout(fallbackTimer);aerial.addTo(map);status.textContent="АЭРОСЪЁМКА NAIP";}});
-  aerial.once("error",()=>{if(!settled){settled=true;clearTimeout(fallbackTimer);status.textContent="СПУТНИК";say("Аэрофотосъёмка недоступна — оставлен спутниковый слой.");}});
-  aerial.addTo(map);
+const imageryUrl="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+const overview=L.tileLayer(imageryUrl,{minZoom:8,maxZoom:18,maxNativeZoom:12,bounds:WORLD_BOUNDS,keepBuffer:3,updateWhenIdle:true,attribution:"Satellite imagery © Esri, Maxar, Earthstar Geographics"}).addTo(map);
+const detailRadius=2200,detailShift=700;
+let detailLayer=null,detailAnchor=null;
+function detailBounds(lat,lng){
+  const dLat=detailRadius/mlat,dLng=detailRadius/mlng;
+  return L.latLngBounds(
+    [Math.max(WORLD_BOUNDS.getSouth(),lat-dLat),Math.max(WORLD_BOUNDS.getWest(),lng-dLng)],
+    [Math.min(WORLD_BOUNDS.getNorth(),lat+dLat),Math.min(WORLD_BOUNDS.getEast(),lng+dLng)]
+  );
 }
+function refreshDetail(force=false){
+  if(map.getZoom()<13){if(detailLayer){map.removeLayer(detailLayer);detailLayer=null;}return;}
+  if(!force&&detailAnchor&&map.distance(detailAnchor,[player.lat,player.lng])<detailShift)return;
+  const bounds=detailBounds(player.lat,player.lng);
+  const next=L.tileLayer(imageryUrl,{minZoom:13,maxZoom:18,maxNativeZoom:18,bounds,keepBuffer:2,updateWhenIdle:true,attribution:"Esri World Imagery"}).addTo(map);
+  if(detailLayer)map.removeLayer(detailLayer);
+  detailLayer=next;detailAnchor=L.latLng(player.lat,player.lng);
+}
+const outer=[[-85,-180],[-85,180],[85,180],[85,-180]];
+const inner=[[WORLD_BOUNDS.getSouth(),WORLD_BOUNDS.getWest()],[WORLD_BOUNDS.getSouth(),WORLD_BOUNDS.getEast()],[WORLD_BOUNDS.getNorth(),WORLD_BOUNDS.getEast()],[WORLD_BOUNDS.getNorth(),WORLD_BOUNDS.getWest()]];
+L.polygon([outer,inner],{stroke:false,fillColor:"#080b09",fillOpacity:1,interactive:false,fillRule:"evenodd"}).addTo(map);
+function fitWorldZoom(){const z=map.getBoundsZoom(WORLD_BOUNDS,false,[28,28]);map.setMinZoom(Math.max(8,z));if(map.getZoom()<map.getMinZoom())map.setZoom(map.getMinZoom());}
+fitWorldZoom();map.on("resize",fitWorldZoom);map.on("zoomend",()=>refreshDetail(true));
+
 L.control.scale({metric:true,imperial:false}).addTo(map);
 const status=document.querySelector("#status"),toast=document.querySelector("#toast");function say(s){toast.textContent=s;toast.classList.add("visible");clearTimeout(say.t);say.t=setTimeout(()=>toast.classList.remove("visible"),2600);}
 let player={lat:C[0],lng:C[1]},route=[],line=null,polys=[];
@@ -50,5 +52,5 @@ if(fenceFeats.length)L.geoJSON({type:"FeatureCollection",features:fenceFeats},{s
 rebuild();status.textContent="РАЗВЕДКА";say("Загружены здания и отмеченные на карте ограждения. Нажми на свободную точку.");}
 const marker=L.circleMarker(C,{radius:7,color:"#fff0c6",weight:3,fillColor:"#c5a35d",fillOpacity:1}).addTo(map).bindTooltip("Выживший");
 map.on("click",e=>{let d=map.distance([player.lat,player.lng],e.latlng);if(d>480){say("Слишком далеко — подойди ближе.");return;}if(blocked(xy(e.latlng))){say("Это здание. Выбери улицу или свободный двор.");return;}let p=pathfind(L.latLng(player.lat,player.lng),e.latlng);if(!p){say("Проход не найден.");return;}route=p;if(line)map.removeLayer(line);line=L.polyline(route,{color:"#f0d28b",weight:4,dashArray:"8 7"}).addTo(map);status.textContent="В ПУТИ";say("Маршрут построен — обходим здания.");});
-let last=0;function tick(t){let dt=Math.min((t-(last||t))/1000,.05);last=t;if(route.length>1){let budget=SPEED*dt;while(budget>0&&route.length>1){let p=route[1],d=map.distance([player.lat,player.lng],p);if(d<=budget){player={lat:p.lat,lng:p.lng};route.shift();budget-=d;}else{let f=budget/d;player={lat:player.lat+(p.lat-player.lat)*f,lng:player.lng+(p.lng-player.lng)*f};budget=0;}}marker.setLatLng([player.lat,player.lng]);if(route.length<=1){route=[];status.textContent="РАЗВЕДКА";if(line){map.removeLayer(line);line=null;}say("Точка достигнута.");}}requestAnimationFrame(tick);}
-document.querySelector("#center-camera").onclick=()=>map.panTo([player.lat,player.lng]);document.querySelector("#zoom-in").onclick=()=>map.zoomIn();document.querySelector("#zoom-out").onclick=()=>map.zoomOut();addHighResolutionAerial().catch(()=>say("Не удалось подключить аэрофотосъёмку — используется резервный спутниковый слой."));load();requestAnimationFrame(tick);
+let last=0;function tick(t){let dt=Math.min((t-(last||t))/1000,.05);last=t;if(route.length>1){let budget=SPEED*dt;while(budget>0&&route.length>1){let p=route[1],d=map.distance([player.lat,player.lng],p);if(d<=budget){player={lat:p.lat,lng:p.lng};route.shift();budget-=d;}else{let f=budget/d;player={lat:player.lat+(p.lat-player.lat)*f,lng:player.lng+(p.lng-player.lng)*f};budget=0;}}marker.setLatLng([player.lat,player.lng]);refreshDetail();if(route.length<=1){route=[];status.textContent="РАЗВЕДКА";if(line){map.removeLayer(line);line=null;}say("Точка достигнута.");}}requestAnimationFrame(tick);}
+document.querySelector("#center-camera").onclick=()=>map.panTo([player.lat,player.lng]);document.querySelector("#zoom-in").onclick=()=>map.zoomIn();document.querySelector("#zoom-out").onclick=()=>map.zoomOut();refreshDetail(true);load();requestAnimationFrame(tick);
