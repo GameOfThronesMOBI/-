@@ -2,7 +2,7 @@ import L from "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/+esm";
 // Долина реки Кутеней, северный Айдахо. Фиксированный игровой квадрат 50 × 50 км.
 const C=[48.75,-116.34],W=25000,H=25000,CELL=100,SPEED=2.4,mlat=111320,mlng=111320*Math.cos(C[0]*Math.PI/180);
 const WORLD_BOUNDS=L.latLngBounds([C[0]-H/mlat,C[1]-W/mlng],[C[0]+H/mlat,C[1]+W/mlng]);
-const map=L.map("world",{zoomControl:false,preferCanvas:true,maxBounds:WORLD_BOUNDS,maxBoundsViscosity:1,minZoom:8,maxZoom:18}).setView(C,13);
+const map=L.map("world",{zoomControl:false,preferCanvas:true,maxBounds:WORLD_BOUNDS,maxBoundsViscosity:1,minZoom:8,maxZoom:17}).setView(C,13);
 map.setMaxBounds(WORLD_BOUNDS);
 const detailRadius=2200,detailShift=700;
 const imageService="https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage";
@@ -20,7 +20,15 @@ const OfflineImageLayer=L.GridLayer.extend({
     tile.src=tileImageUrl(coords);return tile;
   }
 });
-const overview=new OfflineImageLayer({minZoom:8,maxZoom:18,bounds:WORLD_BOUNDS,keepBuffer:3,updateWhenIdle:true,attribution:"Imagery: U.S. Geological Survey, National Geospatial Program / USDA NAIP"}).addTo(map);
+const OverviewLayer=L.GridLayer.extend({
+  createTile(coords,done){
+    const canvas=document.createElement("canvas");canvas.width=256;canvas.height=256;
+    const ctx=canvas.getContext("2d"),nativeZ=Math.min(coords.z,12),factor=2**(coords.z-nativeZ);
+    const parent={x:Math.floor(coords.x/factor),y:Math.floor(coords.y/factor),z:nativeZ};
+    const img=new Image();img.onload=()=>{const sx=(coords.x-parent.x*factor)*256/factor,sy=(coords.y-parent.y*factor)*256/factor;ctx.drawImage(img,sx,sy,256/factor,256/factor,0,0,256,256);done(null,canvas);};img.onerror=e=>done(e,canvas);img.src=tileImageUrl(parent);return canvas;
+  }
+});
+const overview=new OverviewLayer({minZoom:8,maxZoom:17,bounds:WORLD_BOUNDS,keepBuffer:3,updateWhenIdle:true,attribution:"Imagery: U.S. Geological Survey, National Geospatial Program / USDA NAIP"}).addTo(map);
 let detailLayer=null,detailAnchor=null;
 function detailBounds(lat,lng){
   const dLat=detailRadius/mlat,dLng=detailRadius/mlng;
