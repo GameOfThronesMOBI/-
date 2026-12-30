@@ -1,8 +1,24 @@
 import L from "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/+esm";
-// Канск, Красноярский край. Стартовый игровой сектор около 3 × 3 км.
-const C=[56.215802,95.7027465],W=1500,H=1500,CELL=30,SPEED=2.4,mlat=111320,mlng=111320*Math.cos(C[0]*Math.PI/180);
-const map=L.map("world",{zoomControl:false,preferCanvas:true}).setView(C,14);
-L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community"}).addTo(map);
+// Либби, Монтана, США. Стартовый сектор около 3 × 3 км; центр у бывшей промышленной площадки.
+const C=[48.3796,-115.54631],W=1500,H=1500,CELL=30,SPEED=2.4,mlat=111320,mlng=111320*Math.cos(C[0]*Math.PI/180);
+const map=L.map("world",{zoomControl:false,preferCanvas:true}).setView(C,18);
+const fallback=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:20,attribution:"Satellite imagery © Esri, Maxar, Earthstar Geographics"}).addTo(map);
+async function addHighResolutionAerial(){
+  window.L=L;
+  await new Promise((resolve,reject)=>{
+    const script=document.createElement("script");
+    script.src="https://cdn.jsdelivr.net/npm/esri-leaflet@3.0.19/dist/esri-leaflet.js";
+    script.onload=resolve;script.onerror=reject;document.head.appendChild(script);
+  });
+  if(!L.esri?.imageMapLayer)throw new Error("Esri Leaflet не загрузился");
+  const aerial=L.esri.imageMapLayer({
+    url:"https://gisservice.mt.gov/arcgis/rest/services/MSDI_Framework/msdi_naip2025_provisional_image_v1/ImageServer",
+    format:"jpgpng",
+    attribution:"2025 NAIP © USDA FSA / Montana State Library"
+  }).addTo(map);
+  aerial.on("load",()=>{status.textContent="АЭРОСЪЁМКА 2025";});
+  aerial.on("error",()=>{status.textContent="СПУТНИК";say("Аэрофотосъёмка временно недоступна — используется резервный спутниковый слой.");});
+}
 L.control.scale({metric:true,imperial:false}).addTo(map);
 const status=document.querySelector("#status"),toast=document.querySelector("#toast");function say(s){toast.textContent=s;toast.classList.add("visible");clearTimeout(say.t);say.t=setTimeout(()=>toast.classList.remove("visible"),2600);}
 let player={lat:C[0],lng:C[1]},route=[],line=null,polys=[];
@@ -19,9 +35,9 @@ closed.add(ck);for(let [dx,dy] of dirs){let x=cur.x+dx,y=cur.y+dy,key=k(x,y);if(
 async function load(){let s=C[0]-H/mlat,n=C[0]+H/mlat,w=C[1]-W/mlng,e=C[1]+W/mlng,q=`[out:json][timeout:25];(way["building"](${s},${w},${n},${e}););out geom;`;let data=null;for(let url of ["https://overpass.kumi.systems/api/interpreter","https://overpass-api.de/api/interpreter"]){try{let r=await fetch(url,{method:"POST",body:q,headers:{"Content-Type":"text/plain"}});if(r.ok){data=await r.json();break;}}catch(e){}}
 if(!data){status.textContent="СПУТНИК";say("Снимки загружены, но сервис контуров зданий не ответил.");return;}
 let feats=data.elements.filter(e=>e.geometry?.length>2).map(e=>({type:"Feature",properties:e.tags||{},geometry:{type:"Polygon",coordinates:[[...e.geometry.map(p=>[p.lon,p.lat]),[e.geometry[0].lon,e.geometry[0].lat]]]}}));
-let layer=L.geoJSON({type:"FeatureCollection",features:feats},{style:{color:"#e6d3aa",weight:1.5,fillColor:"#202720",fillOpacity:.68}}).addTo(map);
+let layer=L.geoJSON({type:"FeatureCollection",features:feats},{style:{color:"#f2e7cb",weight:1.15,fillColor:"#263027",fillOpacity:.24}}).addTo(map);
 layer.eachLayer(l=>{let pts=l.getLatLngs()[0];if(pts.length>3){polys.push(pts.map(xy));l.bindTooltip(l.feature?.properties?.name||"Здание");}});rebuild();status.textContent="РАЗВЕДКА";say("Контуры реальных зданий загружены. Нажми на свободную точку.");}
 const marker=L.circleMarker(C,{radius:7,color:"#fff0c6",weight:3,fillColor:"#c5a35d",fillOpacity:1}).addTo(map).bindTooltip("Выживший");
 map.on("click",e=>{let d=map.distance([player.lat,player.lng],e.latlng);if(d>480){say("Слишком далеко — подойди ближе.");return;}if(blocked(xy(e.latlng))){say("Это здание. Выбери улицу или свободный двор.");return;}let p=pathfind(L.latLng(player.lat,player.lng),e.latlng);if(!p){say("Проход не найден.");return;}route=p;if(line)map.removeLayer(line);line=L.polyline(route,{color:"#f0d28b",weight:4,dashArray:"8 7"}).addTo(map);status.textContent="В ПУТИ";say("Маршрут построен — обходим здания.");});
 let last=0;function tick(t){let dt=Math.min((t-(last||t))/1000,.05);last=t;if(route.length>1){let budget=SPEED*dt;while(budget>0&&route.length>1){let p=route[1],d=map.distance([player.lat,player.lng],p);if(d<=budget){player={lat:p.lat,lng:p.lng};route.shift();budget-=d;}else{let f=budget/d;player={lat:player.lat+(p.lat-player.lat)*f,lng:player.lng+(p.lng-player.lng)*f};budget=0;}}marker.setLatLng([player.lat,player.lng]);map.panTo([player.lat,player.lng],{animate:false});if(route.length<=1){route=[];status.textContent="РАЗВЕДКА";if(line){map.removeLayer(line);line=null;}say("Точка достигнута.");}}requestAnimationFrame(tick);}
-document.querySelector("#center-camera").onclick=()=>map.panTo([player.lat,player.lng]);document.querySelector("#zoom-in").onclick=()=>map.zoomIn();document.querySelector("#zoom-out").onclick=()=>map.zoomOut();load();requestAnimationFrame(tick);
+document.querySelector("#center-camera").onclick=()=>map.panTo([player.lat,player.lng]);document.querySelector("#zoom-in").onclick=()=>map.zoomIn();document.querySelector("#zoom-out").onclick=()=>map.zoomOut();addHighResolutionAerial().catch(()=>say("Не удалось подключить аэрофотосъёмку — используется резервный спутниковый слой."));load();requestAnimationFrame(tick);
