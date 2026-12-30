@@ -33,11 +33,19 @@ export class Renderer{
  }
  drawCorridors(c){
   for(const r of corridors){
-   rect(c,r.x-9,r.y-9,r.w+18,r.h+18,"#262923","#111510",3);
-   rect(c,r.x,r.y,r.w,r.h,"#4c4d43","#858071",3);
-   rect(c,r.x+7,r.y+7,r.w-14,r.h-14,"#343a33");
-   this.tileFloor(c,r.x+10,r.y+10,r.w-20,r.h-20,32);
+   rect(c,r.x-9,r.y-9,r.w+18,r.h+18,r.type==="service"?"#211f1a":"#262923","#111510",3);
+   rect(c,r.x,r.y,r.w,r.h,r.type==="service"?"#887452":"#4c4d43",r.type==="service"?"#c4a574":"#858071",3);
+   rect(c,r.x+7,r.y+7,r.w-14,r.h-14,r.type==="service"?"#66583f":"#343a33");
+   this.tileFloor(c,r.x+10,r.y+10,r.w-20,r.h-20,r.type==="service"?36:32);
    this.floorDamage(c,r.x+8,r.y+8,r.w-16,r.h-16,Math.floor(r.x+r.y));
+   if(r.type==="service"){
+    line(c,r.x+18,r.y+18,r.x+r.w-18,r.y+18,"#c2a16d",4);
+    line(c,r.x+18,r.y+r.h-18,r.x+r.w-18,r.y+r.h-18,"#342c20",5);
+    for(let x=r.x+28;x<r.x+r.w-24;x+=82){
+     rect(c,x,r.y+28,34,9,"#c4a36e","#e0c58e",1);
+     c.fillStyle="rgba(255,190,105,.13)";c.beginPath();c.arc(x+17,r.y+38,30,0,Math.PI*2);c.fill();
+    }
+   }
    // Cable trays and service pipes along corridor walls.
    if(r.axis==="h"){
     line(c,r.x+8,r.y+8,r.x+r.w-8,r.y+8,"#8a8068",3);
@@ -51,7 +59,6 @@ export class Renderer{
  drawRooms(c){
   for(const r of rooms){
    if(r.type==="station"){this.drawMainStation(c,r);continue;}
-   // Attached station rooms: individual stone floors, thick walls, doors and readable signage.
    rect(c,r.x-8,r.y-8,r.w+16,r.h+16,"#24231f","#11140f",4);
    rect(c,r.x,r.y,r.w,r.h,"#75664e","#c4a779",3);
    const floor=c.createLinearGradient(r.x,r.y,r.x+r.w,r.y+r.h);
@@ -59,16 +66,37 @@ export class Renderer{
    rect(c,r.x+7,r.y+7,r.w-14,r.h-14,floor);
    this.tileFloor(c,r.x+10,r.y+10,r.w-20,r.h-20,24);
    this.floorDamage(c,r.x+8,r.y+8,r.w-16,r.h-16,Math.floor(r.x+r.y));
-   // Workbench, cabinets and shelves vary by room size.
-   rect(c,r.x+16,r.y+18,r.w*.48,16,"#514331","#a88a5e",2);
-   rect(c,r.x+r.w*.62,r.y+r.h-34,r.w*.27,18,"#514b3e","#a88a5e",2);
-   for(let i=0;i<4;i++)rect(c,r.x+20+i*18,r.y+21,12,10,["#9b8056","#64715c","#87684a","#a69a76"][i]);
+   // Room-specific fixtures: armory racks, barracks bunks, clinic beds, storage shelves, workshop benches.
+   if(r.roomKind==="armory"){
+    for(let y=r.y+48;y<r.y+r.h-42;y+=58){
+     rect(c,r.x+18,y,r.w-36,12,"#4d4030","#a78b5e",2);
+     for(let x=r.x+28;x<r.x+r.w-34;x+=42)rect(c,x,y+3,26,7,"#87907a");
+    }
+    rect(c,r.x+r.w-112,r.y+r.h/2-28,82,56,"#675039","#c09a66",2);
+   }else if(r.roomKind==="barracks"){
+    for(let y=r.y+28;y<r.y+r.h-80;y+=88){
+     for(let x=r.x+20;x<r.x+r.w-90;x+=142){
+      rect(c,x,y,112,48,"#5a4c3c","#b69a70",2);
+      rect(c,x+7,y+7,98,32,"#77705c","#c6b18a",1);
+     }
+    }
+    rect(c,r.x+34,r.y+r.h-66,r.w-68,28,"#685239","#b18b5c",2);
+   }else if(r.roomKind==="medical"){
+    rect(c,r.x+12,r.y+24,r.w-24,38,"#d0c5a6","#655d4c",2);
+    rect(c,r.x+18,r.y+82,r.w-36,20,"#5a4938","#b49a70",2);
+    rect(c,r.x+18,r.y+126,r.w-36,24,"#77715e","#c8b58e",2);
+   }else if(r.roomKind==="storage"){
+    for(let y=r.y+24;y<r.y+r.h-22;y+=48)rect(c,r.x+12,y,r.w-24,30,"#68543a","#b08c5c",2);
+   }else{
+    rect(c,r.x+22,r.y+38,r.w-44,24,"#554331","#b18c5d",2);
+    rect(c,r.x+22,r.y+r.h-74,r.w-44,24,"#554331","#b18c5d",2);
+    for(let i=0;i<3;i++)rect(c,r.x+34+i*42,r.y+42,30,16,["#7b8a75","#9a784e","#6b7167"][i]);
+   }
    rect(c,r.x+r.w/2-25,r.y-2,50,12,"#252820","#b59b70",2);
    rect(c,r.x+r.w/2-20,r.y+2,40,6,"#a27d4f");
-   // Room name plate.
-   rect(c,r.x+12,r.y+42,r.w-24,22,"#3d3327","#aa8b5c",1);
+   rect(c,r.x+12,r.y+12,Math.min(r.w-24,220),22,"#3d3327","#aa8b5c",1);
    c.fillStyle="#e0c99d";c.font="bold 10px sans-serif";c.textAlign="center";
-   c.fillText(r.name||"СЛУЖЕБНОЕ ПОМЕЩЕНИЕ",r.x+r.w/2,r.y+57, r.w-30);
+   c.fillText(r.name||"СЛУЖЕБНОЕ ПОМЕЩЕНИЕ",r.x+12+Math.min(r.w-24,220)/2,r.y+27,Math.min(r.w-30,210));
   }
  }
  drawMainStation(c,r){
