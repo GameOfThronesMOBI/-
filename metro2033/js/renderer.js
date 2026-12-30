@@ -83,11 +83,7 @@ export class Renderer{
    line(c,x1+22,y,x2-22,y,"#6d695b",1);
   }
   // Pylons with layered stone capitals and dark recessed centres.
-  for(const x of [r.x+92,x1+28,x2-42,r.x+r.w-112]){
-   for(const y of [r.y+78,r.y+r.h-112]){
-    this.drawPylon(c,x,y,34);
-   }
-  }
+  // Pylons are drawn from the same obstacle data used by A* collision.
   // Worn marble / concrete wall panels and ventilation grilles.
   for(let x=r.x+18;x<r.x+r.w-24;x+=62){
    rect(c,x,r.y+9,43,9,"#777568","#a49b83",1);
@@ -132,15 +128,7 @@ export class Renderer{
  }
  drawStationLife(c){
   // VDNKh is an inhabited refuge: improvised stalls, sleeping places, lamps and a communal fire.
-  const props=[
-   {x:1000,y:790,w:78,h:42,t:"stall"},{x:1320,y:790,w:76,h:42,t:"stall"},
-   {x:1000,y:965,w:74,h:42,t:"bunks"},{x:1320,y:965,w:76,h:42,t:"bunks"},
-   {x:1150,y:820,w:66,h:38,t:"table"},{x:1215,y:960,w:64,h:38,t:"table"},
-   {x:1145,y:900,w:28,h:28,t:"fire"},{x:1270,y:870,w:30,h:30,t:"barrel"},
-   {x:1080,y:735,w:24,h:24,t:"lamp"},{x:1300,y:735,w:24,h:24,t:"lamp"},
-   {x:1080,y:1040,w:24,h:24,t:"lamp"},{x:1300,y:1040,w:24,h:24,t:"lamp"}
-  ];
-  for(const p of props)this.drawProp(c,p);
+  // Solid furniture and market stalls are rendered from obstacles, so visuals and collision stay aligned.
   // Cloth awnings, wires and improvised signs.
   line(c,1010,770,1080,770,"#28251f",3);line(c,1325,770,1390,770,"#28251f",3);
   rect(c,1012,773,64,5,"#705b43");rect(c,1328,773,58,5,"#66513f");
@@ -198,6 +186,7 @@ export class Renderer{
   for(const o of obstacles){
    c.save();
    if(o.type==="pillar"){this.drawPylon(c,o.x,o.y,Math.max(o.w,o.h));}
+   else if(["stall","bunks","table","fire","barrel"].includes(o.type)){this.drawProp(c,o);}
    else if(o.type==="wagon"){
     rect(c,o.x+5,o.y+6,o.w,o.h,"#1c211d","#080b09",4);
     rect(c,o.x,o.y,o.w,o.h,"#3f5146","#a49a7e",3);
