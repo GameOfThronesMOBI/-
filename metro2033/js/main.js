@@ -80,7 +80,6 @@ if (!configured) {
   say("Открой metro2033/js/supabase-config.js и укажи Project URL и публичный Publishable/anon key из настроек Supabase.", true);
 } else {
   try {
-    const { data: { createClient: unused } = {} } = {};
     supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
     });
