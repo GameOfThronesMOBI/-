@@ -1,4 +1,5 @@
 import L from "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/+esm";
+import { loadPlayerState, savePlayerState } from "./data-store.js";
 // Долина реки Кутеней, северный Айдахо. Фиксированный игровой квадрат 50 × 50 км.
 const C=[48.75,-116.34],W=25000,H=25000,CELL=200,SPEED=2.4,mlat=111320,mlng=111320*Math.cos(C[0]*Math.PI/180);
 const WORLD_BOUNDS=L.latLngBounds([C[0]-H/mlat,C[1]-W/mlng],[C[0]+H/mlat,C[1]+W/mlng]);
@@ -90,7 +91,8 @@ async function downloadOfflineMap(){
 document.querySelector("#download-map").addEventListener("click",downloadOfflineMap);
 L.control.scale({metric:true,imperial:false}).addTo(map);
 const status=document.querySelector("#status"),toast=document.querySelector("#toast");function say(s){toast.textContent=s;toast.classList.add("visible");clearTimeout(say.t);say.t=setTimeout(()=>toast.classList.remove("visible"),2600);}
-let player={lat:C[0],lng:C[1]},route=[],line=null,polys=[];
+const savedPlayer=loadPlayerState();
+let player=savedPlayer&&Number.isFinite(savedPlayer.lat)&&Number.isFinite(savedPlayer.lng)&&WORLD_BOUNDS.contains([savedPlayer.lat,savedPlayer.lng])?{lat:savedPlayer.lat,lng:savedPlayer.lng}:{lat:C[0],lng:C[1]},route=[],line=null,polys=[];
 const xy=ll=>({x:(ll.lng-C[1])*mlng,y:(C[0]-ll.lat)*mlat}),ll=p=>L.latLng(C[0]-p.y/mlat,C[1]+p.x/mlng);
 function inPoly(p,a){let c=false;for(let i=0,j=a.length-1;i<a.length;j=i++){let u=a[i],v=a[j];if((u.y>p.y)!==(v.y>p.y)&&p.x<(v.x-u.x)*(p.y-u.y)/(v.y-u.y)+u.x)c=!c;}return c;}
 const blocked=p=>polys.some(a=>inPoly(p,a));
@@ -132,7 +134,7 @@ async function load(){
  if(fenceFeats.length)L.geoJSON({type:"FeatureCollection",features:fenceFeats},{style:f=>({color:f.properties.barrier==="hedge"?"#9bb57d":"#f0d69c",weight:2.2,opacity:.95,dashArray:f.properties.barrier==="fence"?"4 3":null}),onEachFeature:(f,l)=>l.bindTooltip("Ограждение: "+f.properties.barrier)}).addTo(map);
  rebuild();status.textContent="РАЗВЕДКА";say("Контуры зданий загружены и сохранены для офлайн-игры.");
 }
-const marker=L.circleMarker(C,{radius:7,color:"#fff0c6",weight:3,fillColor:"#c5a35d",fillOpacity:1}).addTo(map).bindTooltip("Выживший");
+const marker=L.circleMarker([player.lat,player.lng],{radius:7,color:"#fff0c6",weight:3,fillColor:"#c5a35d",fillOpacity:1}).addTo(map).bindTooltip("Выживший");
 map.on("click",e=>{let d=map.distance([player.lat,player.lng],e.latlng);if(d>480){say("Слишком далеко — подойди ближе.");return;}if(blocked(xy(e.latlng))){say("Это здание. Выбери улицу или свободный двор.");return;}let p=pathfind(L.latLng(player.lat,player.lng),e.latlng);if(!p){say("Проход не найден.");return;}route=p;if(line)map.removeLayer(line);line=L.polyline(route,{color:"#f0d28b",weight:4,dashArray:"8 7"}).addTo(map);status.textContent="В ПУТИ";say("Маршрут построен — обходим здания.");});
-let last=0;function tick(t){let dt=Math.min((t-(last||t))/1000,.05);last=t;if(route.length>1){let budget=SPEED*dt;while(budget>0&&route.length>1){let p=route[1],d=map.distance([player.lat,player.lng],p);if(d<=budget){player={lat:p.lat,lng:p.lng};route.shift();budget-=d;}else{let f=budget/d;player={lat:player.lat+(p.lat-player.lat)*f,lng:player.lng+(p.lng-player.lng)*f};budget=0;}}marker.setLatLng([player.lat,player.lng]);refreshDetail();if(route.length<=1){route=[];status.textContent="РАЗВЕДКА";if(line){map.removeLayer(line);line=null;}say("Точка достигнута.");}}requestAnimationFrame(tick);}
+let last=0,lastSaved=0;function tick(t){let dt=Math.min((t-(last||t))/1000,.05);last=t;if(route.length>1){let budget=SPEED*dt;while(budget>0&&route.length>1){let p=route[1],d=map.distance([player.lat,player.lng],p);if(d<=budget){player={lat:p.lat,lng:p.lng};route.shift();budget-=d;}else{let f=budget/d;player={lat:player.lat+(p.lat-player.lat)*f,lng:player.lng+(p.lng-player.lng)*f};budget=0;}}marker.setLatLng([player.lat,player.lng]);refreshDetail();if(t-lastSaved>2000){savePlayerState({lat:player.lat,lng:player.lng});lastSaved=t;}if(route.length<=1){route=[];status.textContent="РАЗВЕДКА";if(line){map.removeLayer(line);line=null;}say("Точка достигнута.");}}requestAnimationFrame(tick);}
 document.querySelector("#center-camera").onclick=()=>map.panTo([player.lat,player.lng]);document.querySelector("#zoom-in").onclick=()=>map.zoomIn();document.querySelector("#zoom-out").onclick=()=>map.zoomOut();refreshDetail(true);if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").then(async()=>{try{const cache=await caches.open("dead-zone-map-v1"),keys=await cache.keys();document.querySelector("#offline-status").textContent=keys.length?"ОФЛАЙН: "+keys.length+" ФРАГМЕНТОВ СОХРАНЕНО":"ОФЛАЙН-КАРТА НЕ СКАЧАНА";}catch(e){}}).catch(()=>say("Не удалось включить офлайн-режим приложения."));load();requestAnimationFrame(tick);
