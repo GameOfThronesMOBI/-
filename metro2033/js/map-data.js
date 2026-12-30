@@ -21,14 +21,20 @@ export const corridors=[
  {x:1420,y:1120,w:140,h:60,axis:"h"}
 ];
 export const obstacles=[
- {x:1015,y:735,w:55,h:34,type:"pillar"},{x:1330,y:735,w:55,h:34,type:"pillar"},
- {x:1015,y:1035,w:55,h:34,type:"pillar"},{x:1330,y:1035,w:55,h:34,type:"pillar"},
+ {x:1032,y:768,w:34,h:34,type:"pillar"},{x:1132,y:768,w:34,h:34,type:"pillar"},
+ {x:1348,y:768,w:34,h:34,type:"pillar"},{x:1378,y:768,w:34,h:34,type:"pillar"},
+ {x:1032,y:988,w:34,h:34,type:"pillar"},{x:1132,y:988,w:34,h:34,type:"pillar"},
+ {x:1348,y:988,w:34,h:34,type:"pillar"},{x:1378,y:988,w:34,h:34,type:"pillar"},
  {x:1090,y:810,w:35,h:35,type:"crate"},{x:1275,y:980,w:42,h:30,type:"debris"},
  {x:790,y:545,w:42,h:25,type:"crate"},{x:1560,y:595,w:48,h:30,type:"debris"},
  {x:820,y:1190,w:62,h:25,type:"debris"},{x:1550,y:1190,w:42,h:32,type:"crate"},
  {x:1180,y:330,w:45,h:25,type:"crate"},{x:1170,y:1450,w:58,h:28,type:"debris"},
  {x:570,y:878,w:50,h:42,type:"wagon"},{x:1770,y:878,w:60,h:40,type:"wagon"},
- {x:1168,y:620,w:64,h:34,type:"wagon"},{x:1168,y:1150,w:64,h:34,type:"wagon"}
+ {x:1168,y:620,w:64,h:34,type:"wagon"},{x:1168,y:1150,w:64,h:34,type:"wagon"},
+ {x:1000,y:790,w:78,h:42,type:"stall"},{x:1320,y:790,w:76,h:42,type:"stall"},
+ {x:1000,y:965,w:74,h:42,type:"bunks"},{x:1320,y:965,w:76,h:42,type:"bunks"},
+ {x:1150,y:820,w:66,h:38,type:"table"},{x:1215,y:960,w:64,h:38,type:"table"},
+ {x:1145,y:900,w:28,h:28,type:"fire"},{x:1270,y:870,w:30,h:30,type:"barrel"}
 ];
 export const exploredStart={x:STATION.x,y:STATION.y,r:245};
 export function isInsideWorld(x,y){return x>=0&&y>=0&&x<WORLD.width&&y<WORLD.height;}
